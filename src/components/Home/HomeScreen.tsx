@@ -39,6 +39,8 @@ import {
   Plus,
   Filter,
   MapPin,
+  Check,
+  X,
 } from 'lucide-react';
 
 export const HomeScreen: React.FC = () => {
@@ -47,7 +49,7 @@ export const HomeScreen: React.FC = () => {
   const { getUpcomingAppointments, cancelAppointment } = useAppointmentStore();
   const upcomingAppointments = getUpcomingAppointments();
   
-  const [selectedDate, setSelectedDate] = useState(14); // Saturday selected as in image
+  const [selectedDate, setSelectedDate] = useState(14); // Saturday selected as default
   const [searchQuery, setSearchQuery] = useState('');
   const [showAppointmentDetails, setShowAppointmentDetails] = useState(false);
   const [selectedAppointment, setSelectedAppointment] = useState<any>(null);
@@ -55,8 +57,8 @@ export const HomeScreen: React.FC = () => {
   
   // Generate dates for the week
   const generateWeekDates = () => {
-    const days = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
-    const dates = [9, 10, 11, 12, 13, 14];
+    const days = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
+    const dates = [9, 10, 11, 12, 13, 14, 15];
     return days.map((day, index) => ({
       day,
       date: dates[index],
@@ -67,23 +69,56 @@ export const HomeScreen: React.FC = () => {
 
   const weekDates = generateWeekDates();
 
-  // Today's schedule with real appointment data
-  const getTodaySchedule = () => {
-    const baseSchedule = [
-      { time: '9 AM', isAvailable: true },
-      { time: '10 AM', isAvailable: false, appointment: upcomingAppointments[0] },
-      { time: '11 AM', isAvailable: true },
-      { time: '12 PM', isAvailable: true },
-      { time: '1 PM', isAvailable: true },
-      { time: '2 PM', isAvailable: true },
-      { time: '3 PM', isAvailable: true },
-      { time: '4 PM', isAvailable: true },
+  // Sample appointments data for the selected day
+  const getAppointmentsForDay = (date: number) => {
+    const appointmentsData = [
+      {
+        id: '1',
+        time: '9 AM',
+        doctor: 'Dr. Olivia Turner, M.D.',
+        specialty: 'Treatment and prevention of skin and photodermatitis',
+        avatar: 'https://images.pexels.com/photos/5327580/pexels-photo-5327580.jpeg?auto=compress&cs=tinysrgb&w=200&h=200&dpr=1',
+        status: 'confirmed',
+        date: 14,
+      },
+      {
+        id: '2',
+        time: '11 AM',
+        doctor: 'Dr. Alexander Bennett, Ph.D.',
+        specialty: 'Dermato-Genetics consultation and skin analysis',
+        avatar: 'https://images.pexels.com/photos/6749778/pexels-photo-6749778.jpeg?auto=compress&cs=tinysrgb&w=200&h=200&dpr=1',
+        status: 'confirmed',
+        date: 14,
+      },
+      {
+        id: '3',
+        time: '2 PM',
+        doctor: 'Dr. Sophia Martinez, Ph.D.',
+        specialty: 'Cosmetic Bioengineering and skin treatment',
+        avatar: 'https://images.pexels.com/photos/5452293/pexels-photo-5452293.jpeg?auto=compress&cs=tinysrgb&w=200&h=200&dpr=1',
+        status: 'pending',
+        date: 14,
+      },
+      {
+        id: '4',
+        time: '10 AM',
+        doctor: 'Dr. Michael Davidson, M.D.',
+        specialty: 'Solar Dermatology and UV protection consultation',
+        avatar: 'https://images.pexels.com/photos/5327921/pexels-photo-5327921.jpeg?auto=compress&cs=tinysrgb&w=200&h=200&dpr=1',
+        status: 'confirmed',
+        date: 11,
+      },
     ];
-    
-    return baseSchedule;
+
+    return appointmentsData.filter(apt => apt.date === date);
   };
 
-  const todaySchedule = getTodaySchedule();
+  const dayAppointments = getAppointmentsForDay(selectedDate);
+
+  // Generate time slots for the day
+  const timeSlots = [
+    '9 AM', '10 AM', '11 AM', '12 PM', '1 PM', '2 PM', '3 PM', '4 PM', '5 PM'
+  ];
 
   // Featured doctors with real functionality
   const featuredDoctors = [
@@ -111,18 +146,6 @@ export const HomeScreen: React.FC = () => {
       price: 120,
       location: 'City Health Plaza',
     },
-    {
-      id: '3',
-      name: 'Dr. Sophia Martinez, Ph.D.',
-      specialty: 'Cosmetic Bioengineering',
-      avatar: 'https://images.pexels.com/photos/5452293/pexels-photo-5452293.jpeg?auto=compress&cs=tinysrgb&w=400&h=400&dpr=2',
-      rating: 5,
-      consultations: 150,
-      isFavorite: false,
-      nextAvailable: 'Friday 2:30 PM',
-      price: 200,
-      location: 'Advanced Dermatology Clinic',
-    },
   ];
 
   const handleQuickSearch = () => {
@@ -142,12 +165,12 @@ export const HomeScreen: React.FC = () => {
     setShowAppointmentDetails(true);
   };
 
-  const handleCancelAppointment = () => {
-    if (selectedAppointment) {
-      cancelAppointment(selectedAppointment.id);
-      setShowAppointmentDetails(false);
-      setSelectedAppointment(null);
-    }
+  const handleConfirmAppointment = (appointmentId: string) => {
+    console.log('Confirming appointment:', appointmentId);
+  };
+
+  const handleCancelAppointment = (appointmentId: string) => {
+    cancelAppointment(appointmentId);
   };
 
   return (
@@ -175,7 +198,7 @@ export const HomeScreen: React.FC = () => {
             </Avatar>
             <Box>
               <Typography variant="body2" color="text.secondary" sx={{ fontSize: '0.875rem' }}>
-                Hi, Welcome Back
+                مرحباً، أهلاً بعودتك
               </Typography>
               <Typography variant="h6" fontWeight={600} sx={{ fontSize: '1.125rem', color: '#1F2937' }}>
                 {user?.firstName} {user?.lastName}
@@ -231,77 +254,68 @@ export const HomeScreen: React.FC = () => {
           </Box>
         </Box>
 
-        {/* Quick Actions */}
-        <Box display="flex" gap={2} mb={4}>
-          <Button
-            variant="outlined"
-            startIcon={<Search size={18} />}
+        {/* Top Navigation Pills */}
+        <Box display="flex" gap={2} mb={4} justifyContent="center">
+          <Chip
+            label="الأطباء"
             onClick={() => navigate('/doctors')}
             sx={{
-              borderRadius: 3,
-              textTransform: 'none',
-              borderColor: 'rgba(59, 130, 246, 0.3)',
+              backgroundColor: 'rgba(59, 130, 246, 0.1)',
               color: '#3B82F6',
-              backgroundColor: 'rgba(59, 130, 246, 0.05)',
-              fontWeight: 500,
-              px: 3,
+              borderRadius: 6,
+              px: 2,
               py: 1,
-              '&:hover': { 
-                borderColor: '#3B82F6', 
-                backgroundColor: 'rgba(59, 130, 246, 0.1)',
-                transform: 'translateY(-1px)',
+              fontSize: '0.875rem',
+              fontWeight: 500,
+              cursor: 'pointer',
+              '&:hover': {
+                backgroundColor: 'rgba(59, 130, 246, 0.2)',
               }
             }}
-          >
-            Doctors
-          </Button>
-          <Button
-            variant="outlined"
-            startIcon={<Heart size={18} />}
+          />
+          <Chip
+            label="المفضلة"
             onClick={() => navigate('/favorites')}
             sx={{
-              borderRadius: 3,
-              textTransform: 'none',
-              borderColor: 'rgba(239, 68, 68, 0.3)',
+              backgroundColor: 'rgba(239, 68, 68, 0.1)',
               color: '#EF4444',
-              backgroundColor: 'rgba(239, 68, 68, 0.05)',
-              fontWeight: 500,
-              px: 3,
+              borderRadius: 6,
+              px: 2,
               py: 1,
-              '&:hover': { 
-                borderColor: '#EF4444', 
-                backgroundColor: 'rgba(239, 68, 68, 0.1)',
-                transform: 'translateY(-1px)',
+              fontSize: '0.875rem',
+              fontWeight: 500,
+              cursor: 'pointer',
+              '&:hover': {
+                backgroundColor: 'rgba(239, 68, 68, 0.2)',
               }
             }}
-          >
-            Favorite
-          </Button>
-          <Button
-            variant="contained"
-            startIcon={<Plus size={18} />}
-            onClick={() => setShowQuickBook(true)}
-            sx={{
-              borderRadius: 3,
-              textTransform: 'none',
-              backgroundColor: '#10B981',
-              fontWeight: 500,
-              px: 3,
-              py: 1,
-              '&:hover': { 
-                backgroundColor: '#059669',
-                transform: 'translateY(-1px)',
-              }
+            icon={<Heart size={16} />}
+          />
+          <IconButton 
+            sx={{ 
+              backgroundColor: 'rgba(59, 130, 246, 0.1)',
+              color: '#3B82F6',
+              '&:hover': { backgroundColor: 'rgba(59, 130, 246, 0.2)' }
             }}
           >
-            Book
-          </Button>
+            <Filter size={20} />
+          </IconButton>
+          <IconButton 
+            sx={{ 
+              backgroundColor: 'rgba(59, 130, 246, 0.1)',
+              color: '#3B82F6',
+              '&:hover': { backgroundColor: 'rgba(59, 130, 246, 0.2)' }
+            }}
+            onClick={handleQuickSearch}
+          >
+            <Search size={20} />
+          </IconButton>
         </Box>
 
         {/* Smart Search Bar */}
         <TextField
           fullWidth
-          placeholder="Search doctors, symptoms, or specialties..."
+          placeholder="ابحث عن الأطباء، الأعراض، أو التخصصات..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           onKeyPress={(e) => e.key === 'Enter' && handleQuickSearch()}
@@ -334,7 +348,7 @@ export const HomeScreen: React.FC = () => {
           }}
         />
 
-        {/* Interactive Date Selector */}
+        {/* Horizontal Day Selector */}
         <Box display="flex" gap={1.5} mb={4} sx={{ overflowX: 'auto', pb: 1 }}>
           {weekDates.map((dateItem) => (
             <Box
@@ -387,72 +401,125 @@ export const HomeScreen: React.FC = () => {
           ))}
         </Box>
 
-        {/* Today's Schedule */}
+        {/* Appointment Timeline View */}
         <Box mb={5}>
           <Typography 
-            variant="body2" 
-            color="text.secondary" 
-            textAlign="center" 
-            mb={3}
-            sx={{ fontSize: '0.875rem', fontWeight: 500 }}
+            variant="h6" 
+            fontWeight={600} 
+            sx={{ mb: 3, color: '#3B82F6', textAlign: 'center' }}
           >
-            {selectedDate === 11 ? '11 Wednesday - Today' : `${selectedDate} ${weekDates.find(d => d.date === selectedDate)?.day} - ${selectedDate === 11 ? 'Today' : selectedDate > 11 ? 'Upcoming' : 'Past'}`}
+            🗓️ جدول المواعيد - {selectedDate} {weekDates.find(d => d.date === selectedDate)?.day}
           </Typography>
           
           <Box sx={{ position: 'relative' }}>
-            {todaySchedule.map((slot, index) => (
-              <Box key={index} display="flex" alignItems="center" mb={3}>
-                <Typography 
-                  variant="body2" 
-                  sx={{ 
-                    width: 55, 
-                    color: '#6B7280',
-                    fontSize: '0.875rem',
-                    fontWeight: 500,
-                  }}
-                >
-                  {slot.time}
-                </Typography>
-                
-                <Box sx={{ 
-                  width: 2, 
-                  height: 50, 
-                  backgroundColor: '#E5E7EB', 
-                  mx: 2.5,
-                  position: 'relative'
-                }}>
-                  <Box sx={{
-                    width: 10,
-                    height: 10,
-                    borderRadius: '50%',
-                    backgroundColor: slot.isAvailable ? '#E5E7EB' : '#3B82F6',
-                    position: 'absolute',
-                    left: -4,
-                    top: 20,
-                    border: '2px solid white',
-                    boxShadow: slot.isAvailable ? 'none' : '0 2px 8px rgba(59, 130, 246, 0.3)',
-                  }} />
-                </Box>
-                
-                <Box flex={1}>
-                  {!slot.isAvailable && slot.appointment ? (
-                    <Card 
-                      sx={{ 
-                        backgroundColor: 'rgba(59, 130, 246, 0.06)',
-                        border: '1px solid rgba(59, 130, 246, 0.15)',
-                        borderRadius: 3,
-                        boxShadow: '0 4px 12px rgba(59, 130, 246, 0.1)',
-                        cursor: 'pointer',
-                        '&:hover': { backgroundColor: 'rgba(59, 130, 246, 0.08)' }
-                      }}
-                      onClick={() => handleAppointmentClick(slot.appointment)}
-                    >
-                      <CardContent sx={{ py: 2, px: 2.5, '&:last-child': { pb: 2 } }}>
-                        <Box display="flex" justifyContent="space-between" alignItems="start" mb={1}>
-                          <Typography variant="subtitle2" fontWeight={600} color="#3B82F6" sx={{ fontSize: '0.95rem' }}>
-                            {slot.appointment.doctorName}
-                          </Typography>
+            {timeSlots.map((timeSlot, index) => {
+              const appointment = dayAppointments.find(apt => apt.time === timeSlot);
+              
+              return (
+                <Box key={index} display="flex" alignItems="center" mb={3}>
+                  <Typography 
+                    variant="body2" 
+                    sx={{ 
+                      width: 55, 
+                      color: '#6B7280',
+                      fontSize: '0.875rem',
+                      fontWeight: 500,
+                    }}
+                  >
+                    {timeSlot}
+                  </Typography>
+                  
+                  <Box sx={{ 
+                    width: 2, 
+                    height: 60, 
+                    backgroundColor: '#E5E7EB', 
+                    mx: 2.5,
+                    position: 'relative'
+                  }}>
+                    <Box sx={{
+                      width: 10,
+                      height: 10,
+                      borderRadius: '50%',
+                      backgroundColor: appointment ? '#3B82F6' : '#E5E7EB',
+                      position: 'absolute',
+                      left: -4,
+                      top: 25,
+                      border: '2px solid white',
+                      boxShadow: appointment ? '0 2px 8px rgba(59, 130, 246, 0.3)' : 'none',
+                    }} />
+                  </Box>
+                  
+                  <Box flex={1}>
+                    {appointment ? (
+                      <Card 
+                        sx={{ 
+                          backgroundColor: 'rgba(59, 130, 246, 0.06)',
+                          border: '1px solid rgba(59, 130, 246, 0.15)',
+                          borderRadius: 3,
+                          boxShadow: '0 4px 12px rgba(59, 130, 246, 0.1)',
+                          cursor: 'pointer',
+                          transition: 'all 0.2s ease',
+                          '&:hover': { 
+                            backgroundColor: 'rgba(59, 130, 246, 0.08)',
+                            transform: 'translateY(-1px)',
+                          }
+                        }}
+                        onClick={() => handleAppointmentClick(appointment)}
+                      >
+                        <CardContent sx={{ py: 2, px: 2.5, '&:last-child': { pb: 2 } }}>
+                          <Box display="flex" justifyContent="space-between" alignItems="start" mb={1}>
+                            <Box display="flex" gap={2}>
+                              <Avatar 
+                                src={appointment.avatar} 
+                                sx={{ width: 50, height: 50 }}
+                              />
+                              <Box>
+                                <Typography variant="subtitle2" fontWeight={600} color="#3B82F6" sx={{ fontSize: '0.95rem' }}>
+                                  {appointment.doctor}
+                                </Typography>
+                                <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.8rem', lineHeight: 1.4 }}>
+                                  {appointment.specialty}
+                                </Typography>
+                              </Box>
+                            </Box>
+                            
+                            <Box display="flex" gap={0.5}>
+                              <IconButton 
+                                size="small" 
+                                sx={{ 
+                                  backgroundColor: 'rgba(34, 197, 94, 0.1)',
+                                  '&:hover': { backgroundColor: 'rgba(34, 197, 94, 0.2)' }
+                                }}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleConfirmAppointment(appointment.id);
+                                }}
+                              >
+                                <Check size={16} color="#22C55E" />
+                              </IconButton>
+                              <IconButton 
+                                size="small" 
+                                sx={{ 
+                                  backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                                  '&:hover': { backgroundColor: 'rgba(239, 68, 68, 0.2)' }
+                                }}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleCancelAppointment(appointment.id);
+                                }}
+                              >
+                                <X size={16} color="#EF4444" />
+                              </IconButton>
+                            </Box>
+                          </Box>
+                          
                           <Box display="flex" gap={0.5}>
+                            <Chip 
+                              label={appointment.status === 'confirmed' ? 'مؤكد' : 'في الانتظار'}
+                              size="small"
+                              color={appointment.status === 'confirmed' ? 'success' : 'warning'}
+                              sx={{ fontSize: '0.75rem' }}
+                            />
                             <IconButton size="small" sx={{ p: 0.5 }}>
                               <Video size={16} color="#3B82F6" />
                             </IconButton>
@@ -460,47 +527,46 @@ export const HomeScreen: React.FC = () => {
                               <Phone size={16} color="#3B82F6" />
                             </IconButton>
                           </Box>
-                        </Box>
-                        <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.8rem', lineHeight: 1.4 }}>
-                          {slot.appointment.doctorSpecialty}
+                        </CardContent>
+                      </Card>
+                    ) : (
+                      <Box 
+                        sx={{ 
+                          height: 60, 
+                          display: 'flex', 
+                          alignItems: 'center',
+                          color: '#9CA3AF',
+                          cursor: 'pointer',
+                          borderRadius: 2,
+                          border: '1px dashed #D1D5DB',
+                          px: 2,
+                          transition: 'all 0.2s ease',
+                          '&:hover': { 
+                            color: '#6B7280',
+                            borderColor: '#3B82F6',
+                            backgroundColor: 'rgba(59, 130, 246, 0.02)',
+                          }
+                        }}
+                        onClick={() => setShowQuickBook(true)}
+                      >
+                        <Plus size={16} style={{ marginRight: 8 }} />
+                        <Typography variant="body2" sx={{ fontSize: '0.875rem' }}>
+                          متاح - اضغط للحجز
                         </Typography>
-                        <Box mt={1}>
-                          <Chip 
-                            label={slot.appointment.type === 'video' ? 'Video Call' : 'In-Person'}
-                            size="small"
-                            color={slot.appointment.type === 'video' ? 'primary' : 'secondary'}
-                          />
-                        </Box>
-                      </CardContent>
-                    </Card>
-                  ) : (
-                    <Box 
-                      sx={{ 
-                        height: 50, 
-                        display: 'flex', 
-                        alignItems: 'center',
-                        color: '#9CA3AF',
-                        cursor: 'pointer',
-                        '&:hover': { color: '#6B7280' }
-                      }}
-                      onClick={() => setShowQuickBook(true)}
-                    >
-                      <Typography variant="body2" sx={{ fontSize: '0.875rem' }}>
-                        Available - Click to book
-                      </Typography>
-                    </Box>
-                  )}
+                      </Box>
+                    )}
+                  </Box>
                 </Box>
-              </Box>
-            ))}
+              );
+            })}
           </Box>
         </Box>
 
-        {/* Featured Doctors with Booking */}
+        {/* Featured Doctors Section */}
         <Box>
           <Box display="flex" justifyContent="space-between" alignItems="center" mb={3}>
             <Typography variant="h6" fontWeight={600}>
-              Available Doctors
+              الأطباء المتاحون
             </Typography>
             <Button 
               variant="text" 
@@ -508,7 +574,7 @@ export const HomeScreen: React.FC = () => {
               onClick={() => navigate('/doctors')}
               endIcon={<Filter size={16} />}
             >
-              View All
+              عرض الكل
             </Button>
           </Box>
           
@@ -622,7 +688,7 @@ export const HomeScreen: React.FC = () => {
                           '&:hover': { backgroundColor: '#2563EB' }
                         }}
                       >
-                        Book Now
+                        احجز الآن
                       </Button>
                     </Box>
                   </Box>
@@ -641,7 +707,7 @@ export const HomeScreen: React.FC = () => {
         >
           <DialogTitle>
             <Typography variant="h6" fontWeight={600}>
-              Appointment Details
+              تفاصيل الموعد
             </Typography>
           </DialogTitle>
           <DialogContent>
@@ -649,15 +715,15 @@ export const HomeScreen: React.FC = () => {
               <Box>
                 <Box display="flex" gap={2} mb={3}>
                   <Avatar 
-                    src={selectedAppointment.doctorAvatar} 
+                    src={selectedAppointment.avatar} 
                     sx={{ width: 60, height: 60 }}
                   />
                   <Box>
                     <Typography variant="h6" fontWeight={600} color="#3B82F6">
-                      {selectedAppointment.doctorName}
+                      {selectedAppointment.doctor}
                     </Typography>
                     <Typography variant="body2" color="text.secondary">
-                      {selectedAppointment.doctorSpecialty}
+                      {selectedAppointment.specialty}
                     </Typography>
                   </Box>
                 </Box>
@@ -665,44 +731,41 @@ export const HomeScreen: React.FC = () => {
                 <List>
                   <ListItem>
                     <ListItemText 
-                      primary="Date & Time"
-                      secondary={`${selectedAppointment.date.toDateString()} at ${selectedAppointment.time}`}
+                      primary="التاريخ والوقت"
+                      secondary={`${selectedDate} ${weekDates.find(d => d.date === selectedDate)?.day} في ${selectedAppointment.time}`}
                     />
                   </ListItem>
                   <ListItem>
                     <ListItemText 
-                      primary="Type"
-                      secondary={selectedAppointment.type === 'video' ? 'Video Consultation' : 'In-Person Visit'}
+                      primary="النوع"
+                      secondary="استشارة فيديو"
                     />
                   </ListItem>
                   <ListItem>
                     <ListItemText 
-                      primary="Fee"
-                      secondary={`$${selectedAppointment.price}`}
+                      primary="الحالة"
+                      secondary={selectedAppointment.status === 'confirmed' ? 'مؤكد' : 'في الانتظار'}
                     />
                   </ListItem>
-                  {selectedAppointment.notes && (
-                    <ListItem>
-                      <ListItemText 
-                        primary="Notes"
-                        secondary={selectedAppointment.notes}
-                      />
-                    </ListItem>
-                  )}
                 </List>
               </Box>
             )}
           </DialogContent>
           <DialogActions>
             <Button onClick={() => setShowAppointmentDetails(false)}>
-              Close
+              إغلاق
             </Button>
             <Button 
-              onClick={handleCancelAppointment}
+              onClick={() => {
+                if (selectedAppointment) {
+                  handleCancelAppointment(selectedAppointment.id);
+                }
+                setShowAppointmentDetails(false);
+              }}
               color="error"
               variant="outlined"
             >
-              Cancel Appointment
+              إلغاء الموعد
             </Button>
             <Button 
               variant="contained"
@@ -711,7 +774,7 @@ export const HomeScreen: React.FC = () => {
                 navigate('/chat');
               }}
             >
-              Message Doctor
+              مراسلة الطبيب
             </Button>
           </DialogActions>
         </Dialog>
@@ -725,12 +788,12 @@ export const HomeScreen: React.FC = () => {
         >
           <DialogTitle>
             <Typography variant="h6" fontWeight={600}>
-              Quick Book Appointment
+              حجز سريع
             </Typography>
           </DialogTitle>
           <DialogContent>
             <Alert severity="info" sx={{ mb: 2 }}>
-              Choose from available doctors or search for a specific specialist.
+              اختر من الأطباء المتاحين أو ابحث عن تخصص معين.
             </Alert>
             <List>
               {featuredDoctors.slice(0, 2).map((doctor) => (
@@ -758,7 +821,7 @@ export const HomeScreen: React.FC = () => {
           </DialogContent>
           <DialogActions>
             <Button onClick={() => setShowQuickBook(false)}>
-              Cancel
+              إلغاء
             </Button>
             <Button 
               variant="outlined"
@@ -767,7 +830,7 @@ export const HomeScreen: React.FC = () => {
                 navigate('/doctors');
               }}
             >
-              Browse All Doctors
+              تصفح جميع الأطباء
             </Button>
           </DialogActions>
         </Dialog>

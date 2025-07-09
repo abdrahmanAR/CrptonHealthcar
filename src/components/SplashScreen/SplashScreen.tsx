@@ -40,7 +40,7 @@ export const SplashScreen: React.FC = () => {
       </Box>
       
       <Typography variant="h6" sx={{ mb: 4, opacity: 0.9 }}>
-        Your Health, Our Priority
+        صحتك أولويتنا
       </Typography>
       
       <CircularProgress color="inherit" size={40} />

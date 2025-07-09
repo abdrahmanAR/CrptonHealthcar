@@ -24,12 +24,12 @@ export const WelcomeScreen: React.FC = () => {
         </Box>
         
         <Typography variant="h4" sx={{ mb: 2, fontWeight: 600 }}>
-          Welcome to Healthcare
+          مرحباً بك في كريبتون الطبي
         </Typography>
         
         <Typography variant="body1" sx={{ mb: 6, color: 'text.secondary', lineHeight: 1.6 }}>
-          Connect with qualified doctors, book appointments, and manage your health 
-          records all in one secure platform.
+          تواصل مع أطباء مؤهلين، احجز مواعيد، وأدر سجلاتك الصحية
+          في منصة آمنة واحدة.
         </Typography>
         
         <Box display="flex" flexDirection="column" gap={2} width="100%">

@@ -12,8 +12,6 @@ import { RegisterForm } from './components/Account/RegisterForm';
 import { HomeScreen } from './components/Home/HomeScreen';
 import { DoctorsList } from './components/Doctors/DoctorsList';
 import { AppointmentsList } from './components/Appointments/AppointmentsList';
-import { ProfileScreen } from './components/Profile/ProfileScreen';
-import { EnhancedHomeScreen } from './components/enhanced/EnhancedHomeScreen';
 import { MainLayout } from './components/Layout/MainLayout';
 
 // Protected Route Component
@@ -60,11 +58,11 @@ function App() {
               <MainLayout />
             </ProtectedRoute>
           }>
-            <Route path="home" element={<EnhancedHomeScreen />} />
+            <Route path="home" element={<HomeScreen />} />
             <Route path="doctors" element={<DoctorsList />} />
             <Route path="appointments" element={<AppointmentsList />} />
             <Route path="chat" element={<div>Chat Coming Soon</div>} />
-            <Route path="profile" element={<ProfileScreen />} />
+            <Route path="profile" element={<div>Profile Coming Soon</div>} />
             <Route path="notifications" element={<div>Notifications Coming Soon</div>} />
             <Route path="records" element={<div>Records Coming Soon</div>} />
           </Route>

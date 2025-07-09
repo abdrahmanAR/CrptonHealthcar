@@ -1,6 +1,5 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { generateToken, setTokenInStorage, removeTokenFromStorage } from '../utils/jwt';
 
 interface User {
   id: string;
@@ -43,14 +42,6 @@ export const useAuthStore = create<AuthState>()(
             avatar: 'https://images.pexels.com/photos/1222271/pexels-photo-1222271.jpeg?auto=compress&cs=tinysrgb&w=150&h=150&dpr=1'
           };
           
-          // Generate and store JWT token
-          const token = generateToken({
-            userId: user.id,
-            email: user.email,
-            role: user.role,
-          });
-          setTokenInStorage(token);
-          
           set({ user, isAuthenticated: true, isLoading: false });
         } catch (error) {
           set({ isLoading: false });
@@ -72,14 +63,6 @@ export const useAuthStore = create<AuthState>()(
             role: userData.role,
           };
           
-          // Generate and store JWT token
-          const token = generateToken({
-            userId: user.id,
-            email: user.email,
-            role: user.role,
-          });
-          setTokenInStorage(token);
-          
           set({ user, isAuthenticated: true, isLoading: false });
         } catch (error) {
           set({ isLoading: false });
@@ -88,7 +71,6 @@ export const useAuthStore = create<AuthState>()(
       },
       
       logout: () => {
-        removeTokenFromStorage();
         set({ user: null, isAuthenticated: false });
       },
       

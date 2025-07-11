@@ -42,6 +42,10 @@ export class SupabaseAuthService {
 
   // Sign in
   async signIn(email: string, password: string) {
+    if (!supabase || !supabase.auth) {
+      throw new Error('Supabase is not properly configured. Please check your environment variables.');
+    }
+    
     const { data, error } = await supabase.auth.signInWithPassword({
       email,
       password,

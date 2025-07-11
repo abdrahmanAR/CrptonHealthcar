@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { ThemeProvider, CssBaseline } from '@mui/material';
 import { theme } from './theme';
 import { useAuthStore } from './store/authStore';
+import { ErrorBoundary } from './components/common/ErrorBoundary';
 
 // Components
 import { SplashScreen } from './components/SplashScreen/SplashScreen';
@@ -30,51 +31,60 @@ const PublicRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 };
 
 function App() {
+  const { checkAuthStatus } = useAuthStore();
+
+  useEffect(() => {
+    // Check authentication status on app load
+    checkAuthStatus();
+  }, [checkAuthStatus]);
+
   return (
-    <ThemeProvider theme={theme}>
-      <CssBaseline />
-      <Router>
-        <Routes>
-          {/* Initial Route */}
-          <Route path="/" element={<SplashScreen />} />
-          
-          {/* Public Routes */}
-          <Route path="/welcome" element={
-            <PublicRoute>
-              <WelcomeScreen />
-            </PublicRoute>
-          } />
-          <Route path="/login" element={
-            <PublicRoute>
-              <LoginForm />
-            </PublicRoute>
-          } />
-          <Route path="/register" element={
-            <PublicRoute>
-              <RegisterForm />
-            </PublicRoute>
-          } />
-          
-          {/* Protected Routes */}
-          <Route path="/" element={
-            <ProtectedRoute>
-              <MainLayout />
-            </ProtectedRoute>
-          }>
-            <Route path="home" element={<HomeScreen />} />
-            <Route path="doctors" element={<DoctorsList />} />
-            <Route path="appointments" element={<AppointmentsList />} />
-            <Route path="chat" element={<ChatScreen />} />
-            <Route path="profile" element={<ProfileScreen />} />
-            <Route path="notifications" element={<NotificationsScreen />} />
-            <Route path="records" element={<div>Records Coming Soon</div>} />
-          </Route>
-          
-          {/* Catch all route */}
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </Router>
-    </ThemeProvider>
+    <ErrorBoundary>
+      <ThemeProvider theme={theme}>
+        <CssBaseline />
+        <Router>
+          <Routes>
+            {/* Initial Route */}
+            <Route path="/" element={<SplashScreen />} />
+            
+            {/* Public Routes */}
+            <Route path="/welcome" element={
+              <PublicRoute>
+                <WelcomeScreen />
+              </PublicRoute>
+            } />
+            <Route path="/login" element={
+              <PublicRoute>
+                <LoginForm />
+              </PublicRoute>
+            } />
+            <Route path="/register" element={
+              <PublicRoute>
+                <RegisterForm />
+              </PublicRoute>
+            } />
+            
+            {/* Protected Routes */}
+            <Route path="/" element={
+              <ProtectedRoute>
+                <MainLayout />
+              </ProtectedRoute>
+            }>
+              <Route path="home" element={<HomeScreen />} />
+              <Route path="doctors" element={<DoctorsList />} />
+              <Route path="appointments" element={<AppointmentsList />} />
+              <Route path="chat" element={<ChatScreen />} />
+              <Route path="profile" element={<ProfileScreen />} />
+              <Route path="notifications" element={<NotificationsScreen />} />
+              <Route path="records" element={<div>Records Coming Soon</div>} />
+            </Route>
+            
+            {/* Catch all route */}
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </Router>
+      </ThemeProvider>
+    </ErrorBoundary>
   );
 }
 

@@ -1,125 +1,240 @@
 import { create } from 'zustand';
-
-export interface Appointment {
-  id: string;
-  doctorId: string;
-  doctorName: string;
-  doctorSpecialty: string;
-  doctorAvatar: string;
-  date: Date;
-  time: string;
-  status: 'upcoming' | 'completed' | 'cancelled';
-  type: 'video' | 'in-person';
-  notes?: string;
-  price: number;
-}
+import { appointmentService, Appointment, CreateAppointmentRequest, AppointmentSearchParams } from '../services/appointmentService';
 
 interface AppointmentState {
   appointments: Appointment[];
+  upcomingAppointments: Appointment[];
+  selectedAppointment: Appointment | null;
   isLoading: boolean;
-  addAppointment: (appointment: Omit<Appointment, 'id'>) => void;
-  updateAppointment: (id: string, updates: Partial<Appointment>) => void;
-  cancelAppointment: (id: string) => void;
-  getUpcomingAppointments: () => Appointment[];
-  getCompletedAppointments: () => Appointment[];
+  error: string | null;
+  totalCount: number;
+  pageNumber: number;
+  pageSize: number;
+  
+  // Actions
+  fetchAppointments: (params?: AppointmentSearchParams) => Promise<void>;
+  fetchUpcomingAppointments: (limit?: number) => Promise<void>;
+  fetchAppointmentById: (id: string) => Promise<void>;
+  createAppointment: (appointmentData: CreateAppointmentRequest) => Promise<void>;
+  updateAppointment: (id: string, updates: Partial<Appointment>) => Promise<void>;
+  cancelAppointment: (id: string, reason?: string) => Promise<void>;
+  confirmAppointment: (id: string) => Promise<void>;
+  rescheduleAppointment: (id: string, newDate: string, newTime: string) => Promise<void>;
+  getAppointmentsByDate: (date: string) => Promise<Appointment[]>;
+  clearError: () => void;
+  clearSelectedAppointment: () => void;
 }
 
 export const useAppointmentStore = create<AppointmentState>((set, get) => ({
-  appointments: [
-    {
-      id: '1',
-      doctorId: '1',
-      doctorName: 'Dr. Sarah Johnson',
-      doctorSpecialty: 'Cardiologist',
-      doctorAvatar: 'https://images.pexels.com/photos/5327580/pexels-photo-5327580.jpeg?auto=compress&cs=tinysrgb&w=150&h=150&dpr=1',
-      date: new Date(2024, 0, 25, 10, 0),
-      time: '10:00 AM',
-      status: 'upcoming',
-      type: 'video',
-      price: 150,
-    },
-    {
-      id: '2',
-      doctorId: '2',
-      doctorName: 'Dr. Michael Chen',
-      doctorSpecialty: 'Dermatologist',
-      doctorAvatar: 'https://images.pexels.com/photos/6749778/pexels-photo-6749778.jpeg?auto=compress&cs=tinysrgb&w=150&h=150&dpr=1',
-      date: new Date(2024, 0, 20, 14, 30),
-      time: '2:30 PM',
-      status: 'completed',
-      type: 'in-person',
-      price: 120,
-    },
-    {
-      id: '3',
-      doctorId: '3',
-      doctorName: 'Dr. Emily Rodriguez',
-      doctorSpecialty: 'Pediatrician',
-      doctorAvatar: 'https://images.pexels.com/photos/5452293/pexels-photo-5452293.jpeg?auto=compress&cs=tinysrgb&w=150&h=150&dpr=1',
-      date: new Date(2024, 1, 15, 9, 0),
-      time: '9:00 AM',
-      status: 'upcoming',
-      type: 'in-person',
-      price: 100,
-    },
-    {
-      id: '4',
-      doctorId: '4',
-      doctorName: 'Dr. David Wilson',
-      doctorSpecialty: 'Orthopedist',
-      doctorAvatar: 'https://images.pexels.com/photos/5327921/pexels-photo-5327921.jpeg?auto=compress&cs=tinysrgb&w=150&h=150&dpr=1',
-      date: new Date(2024, 0, 10, 16, 0),
-      time: '4:00 PM',
-      status: 'cancelled',
-      type: 'video',
-      price: 180,
-    },
-    {
-      id: '5',
-      doctorId: '1',
-      doctorName: 'Dr. Sarah Johnson',
-      doctorSpecialty: 'Cardiologist',
-      doctorAvatar: 'https://images.pexels.com/photos/5327580/pexels-photo-5327580.jpeg?auto=compress&cs=tinysrgb&w=150&h=150&dpr=1',
-      date: new Date(2023, 11, 15, 11, 30),
-      time: '11:30 AM',
-      status: 'completed',
-      type: 'video',
-      price: 150,
-    },
-  ],
+  appointments: [],
+  upcomingAppointments: [],
+  selectedAppointment: null,
   isLoading: false,
+  error: null,
+  totalCount: 0,
+  pageNumber: 1,
+  pageSize: 10,
   
-  addAppointment: (appointment) => {
-    const newAppointment: Appointment = {
-      ...appointment,
-      id: Date.now().toString(),
-    };
-    set((state) => ({
-      appointments: [...state.appointments, newAppointment],
-    }));
+  fetchAppointments: async (params?: AppointmentSearchParams) => {
+    set({ isLoading: true, error: null });
+    try {
+      const response = await appointmentService.getAppointments(params);
+      set({ 
+        appointments: response.data,
+        totalCount: response.totalCount,
+        pageNumber: response.pageNumber,
+        pageSize: response.pageSize,
+        isLoading: false,
+        error: null
+      });
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Failed to fetch appointments';
+      set({ 
+        isLoading: false, 
+        error: errorMessage,
+        appointments: []
+      });
+    }
   },
   
-  updateAppointment: (id, updates) => {
-    set((state) => ({
-      appointments: state.appointments.map((appointment) =>
-        appointment.id === id ? { ...appointment, ...updates } : appointment
-      ),
-    }));
+  fetchUpcomingAppointments: async (limit = 10) => {
+    set({ isLoading: true, error: null });
+    try {
+      const appointments = await appointmentService.getUpcomingAppointments(limit);
+      set({ 
+        upcomingAppointments: appointments,
+        isLoading: false,
+        error: null
+      });
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Failed to fetch upcoming appointments';
+      set({ 
+        isLoading: false, 
+        error: errorMessage,
+        upcomingAppointments: []
+      });
+    }
   },
   
-  cancelAppointment: (id) => {
-    set((state) => ({
-      appointments: state.appointments.map((appointment) =>
-        appointment.id === id ? { ...appointment, status: 'cancelled' as const } : appointment
-      ),
-    }));
+  fetchAppointmentById: async (id: string) => {
+    set({ isLoading: true, error: null });
+    try {
+      const appointment = await appointmentService.getAppointmentById(id);
+      set({ 
+        selectedAppointment: appointment,
+        isLoading: false,
+        error: null
+      });
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Appointment not found';
+      set({ 
+        isLoading: false, 
+        error: errorMessage,
+        selectedAppointment: null
+      });
+    }
   },
   
-  getUpcomingAppointments: () => {
-    return get().appointments.filter(appointment => appointment.status === 'upcoming');
+  createAppointment: async (appointmentData: CreateAppointmentRequest) => {
+    set({ isLoading: true, error: null });
+    try {
+      const newAppointment = await appointmentService.createAppointment(appointmentData);
+      set((state) => ({ 
+        appointments: [newAppointment, ...state.appointments],
+        isLoading: false,
+        error: null
+      }));
+      
+      // Refresh upcoming appointments
+      get().fetchUpcomingAppointments();
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Failed to create appointment';
+      set({ 
+        isLoading: false, 
+        error: errorMessage
+      });
+      throw error;
+    }
   },
   
-  getCompletedAppointments: () => {
-    return get().appointments.filter(appointment => appointment.status === 'completed');
+  updateAppointment: async (id: string, updates: Partial<Appointment>) => {
+    set({ isLoading: true, error: null });
+    try {
+      const updatedAppointment = await appointmentService.updateAppointment(id, updates);
+      set((state) => ({
+        appointments: state.appointments.map((appointment) =>
+          appointment.id === id ? updatedAppointment : appointment
+        ),
+        upcomingAppointments: state.upcomingAppointments.map((appointment) =>
+          appointment.id === id ? updatedAppointment : appointment
+        ),
+        selectedAppointment: state.selectedAppointment?.id === id 
+          ? updatedAppointment 
+          : state.selectedAppointment,
+        isLoading: false,
+        error: null
+      }));
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Failed to update appointment';
+      set({ 
+        isLoading: false, 
+        error: errorMessage
+      });
+      throw error;
+    }
+  },
+  
+  cancelAppointment: async (id: string, reason?: string) => {
+    set({ isLoading: true, error: null });
+    try {
+      await appointmentService.cancelAppointment(id, reason);
+      set((state) => ({
+        appointments: state.appointments.map((appointment) =>
+          appointment.id === id ? { ...appointment, status: 'cancelled' as const } : appointment
+        ),
+        upcomingAppointments: state.upcomingAppointments.filter(
+          (appointment) => appointment.id !== id
+        ),
+        isLoading: false,
+        error: null
+      }));
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Failed to cancel appointment';
+      set({ 
+        isLoading: false, 
+        error: errorMessage
+      });
+      throw error;
+    }
+  },
+  
+  confirmAppointment: async (id: string) => {
+    set({ isLoading: true, error: null });
+    try {
+      await appointmentService.confirmAppointment(id);
+      set((state) => ({
+        appointments: state.appointments.map((appointment) =>
+          appointment.id === id ? { ...appointment, status: 'confirmed' as const } : appointment
+        ),
+        upcomingAppointments: state.upcomingAppointments.map((appointment) =>
+          appointment.id === id ? { ...appointment, status: 'confirmed' as const } : appointment
+        ),
+        isLoading: false,
+        error: null
+      }));
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Failed to confirm appointment';
+      set({ 
+        isLoading: false, 
+        error: errorMessage
+      });
+      throw error;
+    }
+  },
+  
+  rescheduleAppointment: async (id: string, newDate: string, newTime: string) => {
+    set({ isLoading: true, error: null });
+    try {
+      const rescheduledAppointment = await appointmentService.rescheduleAppointment(id, newDate, newTime);
+      set((state) => ({
+        appointments: state.appointments.map((appointment) =>
+          appointment.id === id ? rescheduledAppointment : appointment
+        ),
+        upcomingAppointments: state.upcomingAppointments.map((appointment) =>
+          appointment.id === id ? rescheduledAppointment : appointment
+        ),
+        selectedAppointment: state.selectedAppointment?.id === id 
+          ? rescheduledAppointment 
+          : state.selectedAppointment,
+        isLoading: false,
+        error: null
+      }));
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Failed to reschedule appointment';
+      set({ 
+        isLoading: false, 
+        error: errorMessage
+      });
+      throw error;
+    }
+  },
+  
+  getAppointmentsByDate: async (date: string): Promise<Appointment[]> => {
+    try {
+      const appointments = await appointmentService.getAppointmentsByDate(date);
+      return appointments;
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Failed to fetch appointments for date';
+      set({ error: errorMessage });
+      return [];
+    }
+  },
+  
+  clearError: () => {
+    set({ error: null });
+  },
+  
+  clearSelectedAppointment: () => {
+    set({ selectedAppointment: null });
   },
 }));

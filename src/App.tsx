@@ -15,6 +15,7 @@ import { AppointmentsList } from './components/Appointments/AppointmentsList';
 import { ProfileScreen } from './components/Profile/ProfileScreen';
 import { MainLayout } from './components/Layout/MainLayout';
 import { NotificationsScreen } from './components/Notifications/NotificationsScreen';
+import { ChatScreen } from './components/Chat/ChatScreen';
 
 // Protected Route Component
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -63,7 +64,7 @@ function App() {
             <Route path="home" element={<HomeScreen />} />
             <Route path="doctors" element={<DoctorsList />} />
             <Route path="appointments" element={<AppointmentsList />} />
-            <Route path="chat" element={<div>Chat Coming Soon</div>} />
+            <Route path="chat" element={<ChatScreen />} />
             <Route path="profile" element={<ProfileScreen />} />
             <Route path="notifications" element={<NotificationsScreen />} />
             <Route path="records" element={<div>Records Coming Soon</div>} />

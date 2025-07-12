@@ -5,19 +5,11 @@ const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
 if (!supabaseUrl || !supabaseAnonKey) {
-  console.error('Missing Supabase environment variables. Please check your .env file.');
-  console.error('Required variables: VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY');
+  throw new Error('Missing Supabase environment variables');
 }
 
-// Only create client if environment variables are available
-let supabase: any = null;
-
-if (supabaseUrl && supabaseAnonKey && 
-    supabaseUrl !== 'your-supabase-project-url' && 
-    supabaseAnonKey !== 'your-supabase-anon-key') {
-  
 // Create Supabase client
-supabase = createClient(supabaseUrl, supabaseAnonKey, {
+export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   auth: {
     autoRefreshToken: true,
     persistSession: true,
@@ -29,20 +21,6 @@ supabase = createClient(supabaseUrl, supabaseAnonKey, {
     }
   }
 });
-} else {
-  console.warn('Supabase not configured. Using mock client for development.');
-  // Create a mock client for development
-  supabase = {
-    auth: {
-      signInWithPassword: () => Promise.reject(new Error('Supabase not configured')),
-      signUp: () => Promise.reject(new Error('Supabase not configured')),
-      signOut: () => Promise.reject(new Error('Supabase not configured')),
-      getUser: () => Promise.reject(new Error('Supabase not configured')),
-    }
-  };
-}
-
-export { supabase };
 
 // Database types (will be generated from your schema)
 export interface Database {

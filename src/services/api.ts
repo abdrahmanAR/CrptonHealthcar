@@ -1,6 +1,6 @@
 // API Configuration and Base Service
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'https://localhost:5001';
-const API_TIMEOUT = parseInt(import.meta.env.VITE_API_TIMEOUT || '10000');
+const API_BASE_URL = process.env.REACT_APP_API_URL || 'https://localhost:5001';
+const API_TIMEOUT = parseInt(process.env.REACT_APP_API_TIMEOUT || '10000');
 
 // API Response Types
 export interface ApiResponse<T> {

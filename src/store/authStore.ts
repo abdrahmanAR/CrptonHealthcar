@@ -1,10 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { authService } from '../services/supabaseService';
-import { supabase } from '../lib/supabase';
-import type { Database } from '../lib/supabase';
-
-type User = Database['public']['Tables']['users']['Row'];
+import { authService, User, LoginRequest, RegisterRequest } from '../services/authService';
 
 interface AuthState {
   user: User | null;
@@ -13,14 +9,8 @@ interface AuthState {
   error: string | null;
   
   // Actions
-  login: (email: string, password: string) => Promise<void>;
-  register: (userData: {
-    email: string;
-    password: string;
-    firstName: string;
-    lastName: string;
-    role: 'patient' | 'doctor';
-  }) => Promise<void>;
+  login: (credentials: LoginRequest) => Promise<void>;
+  register: (userData: RegisterRequest) => Promise<void>;
   logout: () => Promise<void>;
   updateUser: (userData: Partial<User>) => Promise<void>;
   getCurrentUser: () => Promise<void>;
@@ -36,14 +26,12 @@ export const useAuthStore = create<AuthState>()(
       isLoading: false,
       error: null,
       
-      login: async (email: string, password: string) => {
+      login: async (credentials: LoginRequest) => {
         set({ isLoading: true, error: null });
         try {
-          const authData = await authService.signIn(email, password);
-          const user = await authService.getCurrentUser();
-          
+          const authResponse = await authService.login(credentials);
           set({ 
-            user, 
+            user: authResponse.user, 
             isAuthenticated: true, 
             isLoading: false,
             error: null
@@ -60,17 +48,16 @@ export const useAuthStore = create<AuthState>()(
         }
       },
       
-      register: async (userData) => {
+      register: async (userData: RegisterRequest) => {
         set({ isLoading: true, error: null });
         try {
-          await authService.signUp(userData.email, userData.password, {
-            firstName: userData.firstName,
-            lastName: userData.lastName,
-            role: userData.role,
+          const authResponse = await authService.register(userData);
+          set({ 
+            user: authResponse.user, 
+            isAuthenticated: true, 
+            isLoading: false,
+            error: null
           });
-          
-          // Auto login after registration
-          await get().login(userData.email, userData.password);
         } catch (error) {
           const errorMessage = error instanceof Error ? error.message : 'Registration failed';
           set({ 
@@ -86,7 +73,7 @@ export const useAuthStore = create<AuthState>()(
       logout: async () => {
         set({ isLoading: true });
         try {
-          await authService.signOut();
+          await authService.logout();
         } catch (error) {
           console.error('Logout error:', error);
         } finally {
@@ -100,12 +87,9 @@ export const useAuthStore = create<AuthState>()(
       },
       
       updateUser: async (userData: Partial<User>) => {
-        const currentUser = get().user;
-        if (!currentUser) throw new Error('No user logged in');
-        
         set({ isLoading: true, error: null });
         try {
-          const updatedUser = await authService.updateProfile(currentUser.id, userData);
+          const updatedUser = await authService.updateProfile(userData);
           set({ 
             user: updatedUser, 
             isLoading: false,
@@ -122,23 +106,24 @@ export const useAuthStore = create<AuthState>()(
       },
       
       getCurrentUser: async () => {
+        if (!authService.isAuthenticated()) {
+          set({ isAuthenticated: false, user: null });
+          return;
+        }
+
         set({ isLoading: true, error: null });
         try {
           const user = await authService.getCurrentUser();
           set({ 
             user, 
-            isAuthenticated: !!user, 
+            isAuthenticated: true, 
             isLoading: false,
             error: null
           });
         } catch (error) {
           console.error('Get current user error:', error);
-          set({
-            user: null,
-            isAuthenticated: false,
-            isLoading: false,
-            error: null
-          });
+          // If token is invalid, logout
+          await get().logout();
         }
       },
       
@@ -147,28 +132,26 @@ export const useAuthStore = create<AuthState>()(
       },
       
       checkAuthStatus: async () => {
-        const { data: { session } } = await supabase.auth.getSession();
+        const token = authService.getToken();
+        const user = authService.getUser();
         
-        if (session?.user) {
+        if (!token || !user) {
+          set({ isAuthenticated: false, user: null });
+          return;
+        }
+        
+        if (authService.isTokenExpired()) {
           try {
-            const user = await authService.getCurrentUser();
-            set({ 
-              user, 
-              isAuthenticated: true,
-              error: null
-            });
+            await authService.refreshToken();
+            await get().getCurrentUser();
           } catch (error) {
-            console.error('Auth check failed:', error);
-            set({
-              user: null,
-              isAuthenticated: false,
-              error: null
-            });
+            console.error('Token refresh failed:', error);
+            await get().logout();
           }
         } else {
           set({ 
-            user: null, 
-            isAuthenticated: false,
+            user, 
+            isAuthenticated: true,
             error: null
           });
         }
@@ -183,18 +166,3 @@ export const useAuthStore = create<AuthState>()(
     }
   )
 );
-
-// Listen to auth changes
-supabase.auth.onAuthStateChange((event, session) => {
-  const { checkAuthStatus } = useAuthStore.getState();
-  
-  if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
-    checkAuthStatus();
-  } else if (event === 'SIGNED_OUT') {
-    useAuthStore.setState({
-      user: null,
-      isAuthenticated: false,
-      error: null
-    });
-  }
-});

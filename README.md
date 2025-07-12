@@ -1,30 +1,28 @@
 # Crpton Healthcare - Frontend Application
 
-A modern React + Material-UI healthcare application for managing medical appointments and doctor consultations, integrated with PostgreSQL database.
+A modern React + Material-UI healthcare application for managing medical appointments and doctor consultations.
 
 ## 🏗️ Architecture
 
-### Frontend (React + MUI + Supabase)
+### Frontend (React + MUI)
 - **Framework**: React 18 with TypeScript
 - **UI Library**: Material-UI (MUI) v5
-- **Database**: Supabase (PostgreSQL) with Real-time features
 - **State Management**: Zustand
 - **Routing**: React Router v6
-- **Authentication**: Supabase Auth with JWT
+- **HTTP Client**: Native Fetch API with custom service layer
 - **Development Server**: Vite
 
-### Database Integration
-- **Database**: PostgreSQL on `crpton.com:9734`
-- **Database Name**: `crpton_landing`
-- **ORM**: Supabase Client with TypeScript
-- **Real-time**: Supabase Realtime for live updates
-- **Security**: Row Level Security (RLS) enabled
+### Backend Integration
+- **API**: ASP.NET Core Web API (.NET 8)
+- **Database**: PostgreSQL with Entity Framework Core
+- **Authentication**: JWT Bearer tokens
+- **API Documentation**: Swagger/OpenAPI
 
 ## 🚀 Getting Started
 
 ### Prerequisites
 - Node.js 18+ and npm
-- Supabase account (for connecting to your PostgreSQL database)
+- ASP.NET Core backend running on `https://localhost:5001`
 
 ### Installation
 
@@ -35,39 +33,15 @@ cd crpton-healthcare-frontend
 npm install
 ```
 
-2. **Set up Supabase**:
-   - Create a new Supabase project
-   - Connect it to your existing PostgreSQL database:
-     - Host: `crpton.com`
-     - Port: `9734`
-     - Database: `crpton_landing`
-     - User: `postgres`
-   - Get your Supabase URL and anon key
-
-3. **Configure environment variables**:
+2. **Configure environment variables**:
 ```bash
 # Create .env file in root directory
-VITE_SUPABASE_URL=https://your-project.supabase.co
-VITE_SUPABASE_ANON_KEY=your-anon-key
-
-# Database info (for reference)
-DATABASE_HOST=crpton.com
-DATABASE_PORT=9734
-DATABASE_NAME=crpton_landing
-
-# JWT Configuration
-JWT_SECRET=MySuperSecretKey1234567890123456
-JWT_ISSUER=YourIssuer
-JWT_AUDIENCE=YourAudience
+REACT_APP_API_URL=https://localhost:5001
+REACT_APP_API_TIMEOUT=10000
+REACT_APP_ENVIRONMENT=development
 ```
 
-4. **Run database migrations**:
-```bash
-# Apply the schema to your database
-# Run the SQL files in supabase/migrations/ in your database
-```
-
-5. **Start development server**:
+3. **Start development server**:
 ```bash
 npm run dev
 ```
@@ -89,106 +63,108 @@ src/
 │   ├── Profile/        # User profile management
 │   ├── common/         # Shared/reusable components
 │   └── navigation/     # Navigation components
-├── services/           # Supabase service layer
-│   └── supabaseService.ts # Database operations
+├── services/           # API service layer
+│   ├── api.ts          # Base API configuration
+│   ├── authService.ts  # Authentication services
+│   ├── doctorService.ts # Doctor-related API calls
+│   └── appointmentService.ts # Appointment API calls
 ├── store/              # Zustand state management
 │   ├── authStore.ts    # Authentication state
 │   ├── doctorStore.ts  # Doctor data state
 │   └── appointmentStore.ts # Appointment state
-├── lib/                # Configuration
-│   └── supabase.ts     # Supabase client setup
 ├── hooks/              # Custom React hooks
+│   └── useApi.ts       # API interaction hooks
+├── theme/              # Material-UI theme configuration
 └── types/              # TypeScript type definitions
 ```
 
-## 🗄️ Database Schema
+## 🔧 API Integration
 
-### Tables
-- **users**: User profiles (patients & doctors)
-- **doctors**: Doctor-specific information
-- **appointments**: Appointment management
-- **messages**: Chat system
-- **notifications**: System notifications
-- **favorites**: Patient favorite doctors
+### Service Layer Architecture
 
-### Security
-- Row Level Security (RLS) enabled on all tables
-- JWT-based authentication
-- Role-based access control
+The application uses a clean service layer architecture:
 
-## 🔧 Supabase Integration
-
-### Authentication
 ```typescript
-import { authService } from '../services/supabaseService';
+// Example API call
+import { doctorService } from '../services/doctorService';
 
-// Login
-const user = await authService.signIn(email, password);
-
-// Register
-await authService.signUp(email, password, {
-  firstName: 'John',
-  lastName: 'Doe',
-  role: 'patient'
+const doctors = await doctorService.getDoctors({
+  specialty: 'Cardiology',
+  location: 'New York',
+  pageNumber: 1,
+  pageSize: 10
 });
 ```
 
-### Database Operations
-```typescript
-import { doctorService } from '../services/supabaseService';
+### Authentication Flow
 
-// Get doctors with filters
-const doctors = await doctorService.getDoctors({
-  specialty: 'Cardiology',
-  location: 'Riyadh'
+```typescript
+// Login example
+import { authService } from '../services/authService';
+
+const authResponse = await authService.login({
+  email: 'user@example.com',
+  password: 'password'
 });
 
-// Real-time subscriptions
-const subscription = messageService.subscribeToMessages(
-  userId,
-  (newMessage) => {
-    console.log('New message:', newMessage);
-  }
+// Token is automatically stored and included in subsequent requests
+```
+
+### Error Handling
+
+The application includes comprehensive error handling:
+
+```typescript
+// Automatic error handling with custom hooks
+const { data, loading, error, refetch } = useApi(() => 
+  doctorService.getFeaturedDoctors()
 );
+
+// Manual error handling
+try {
+  await appointmentService.createAppointment(appointmentData);
+} catch (error) {
+  console.error('Appointment creation failed:', error.message);
+}
 ```
 
 ## 🎨 Features
 
 ### 🏠 Dashboard
-- Real-time appointment schedule
-- Featured doctors
+- Appointment schedule with timeline view
+- Featured doctors carousel
 - Quick booking functionality
-- Daily appointment timeline
+- Daily appointment overview
 
 ### 👨‍⚕️ Doctor Management
 - Doctor search and filtering
 - Specialty-based categorization
 - Favorite doctors
-- Real-time availability
+- Doctor profiles with reviews
 
 ### 📅 Appointment System
 - Create, update, cancel appointments
-- Real-time status updates
+- Real-time appointment status
 - Appointment history
-- Conflict detection
+- Rescheduling functionality
 
-### 💬 Real-time Messaging
+### 💬 Messaging System
 - WhatsApp-like chat interface
-- Real-time message delivery
+- Real-time messaging with doctors
 - Message status indicators
 - File attachment support
 
 ### 🔔 Notifications
-- Real-time notifications
+- Real-time appointment notifications
+- System announcements
 - Push notification support
 - Notification history
-- Custom notification types
 
 ### 👤 Profile Management
 - User profile editing
 - Settings and preferences
-- Role-based features
-- Avatar management
+- Account security
+- Logout functionality
 
 ## 🛠️ Development
 
@@ -201,28 +177,39 @@ npm run preview      # Preview production build
 npm run lint         # Run ESLint
 ```
 
-### Database Migrations
+### Code Quality
 
-1. **Initial Schema**: `supabase/migrations/001_initial_schema.sql`
-2. **Sample Data**: `supabase/migrations/002_sample_data.sql`
+- **TypeScript**: Full type safety
+- **ESLint**: Code linting and formatting
+- **Error Boundaries**: Graceful error handling
+- **Loading States**: Comprehensive loading indicators
+- **Responsive Design**: Mobile-first approach
 
-Run these SQL files in your PostgreSQL database to set up the schema.
+### State Management
 
-### Real-time Features
+Using Zustand for clean, simple state management:
 
-The app includes real-time functionality for:
-- New messages in chat
-- Appointment status changes
-- Notification delivery
-- Doctor availability updates
+```typescript
+// Example store usage
+const { 
+  doctors, 
+  isLoading, 
+  fetchDoctors, 
+  toggleFavorite 
+} = useDoctorStore();
+
+useEffect(() => {
+  fetchDoctors({ specialty: 'Cardiology' });
+}, [fetchDoctors]);
+```
 
 ## 🔐 Security
 
-- **Row Level Security (RLS)** on all database tables
-- **JWT authentication** with Supabase Auth
-- **Role-based access control** (patient/doctor)
-- **Secure API communication** over HTTPS
-- **Input validation** and sanitization
+- JWT token management with automatic refresh
+- Secure API communication over HTTPS
+- Input validation and sanitization
+- Protected routes with authentication guards
+- CORS configuration for cross-origin requests
 
 ## 📱 Responsive Design
 
@@ -242,27 +229,36 @@ npm run build
 ### Environment Variables for Production
 
 ```bash
-VITE_SUPABASE_URL=https://your-project.supabase.co
-VITE_SUPABASE_ANON_KEY=your-production-anon-key
-VITE_ENVIRONMENT=production
+REACT_APP_API_URL=https://your-api-domain.com
+REACT_APP_API_TIMEOUT=10000
+REACT_APP_ENVIRONMENT=production
 ```
 
-## 🔗 Database Connection
+## 🤝 Backend Requirements
 
-Your PostgreSQL database on `crpton.com:9734` is connected through Supabase, which provides:
+The frontend expects the following API endpoints:
 
-- **Real-time subscriptions**
-- **Automatic API generation**
-- **Built-in authentication**
-- **Row Level Security**
-- **Connection pooling**
+### Authentication
+- `POST /api/auth/login`
+- `POST /api/auth/register`
+- `POST /api/auth/refresh`
+- `GET /api/auth/me`
+
+### Doctors
+- `GET /api/doctors`
+- `GET /api/doctors/{id}`
+- `GET /api/doctors/featured`
+- `POST /api/doctors/{id}/favorite`
+
+### Appointments
+- `GET /api/appointments`
+- `POST /api/appointments`
+- `PUT /api/appointments/{id}`
+- `DELETE /api/appointments/{id}`
 
 ## 📞 Support
 
-For technical support or questions about the implementation, please refer to:
-- Supabase documentation: https://supabase.com/docs
-- Material-UI documentation: https://mui.com/
-- React documentation: https://react.dev/
+For technical support or questions about the frontend implementation, please refer to the API documentation or contact the development team.
 
 ## 📄 License
 

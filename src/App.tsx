@@ -17,6 +17,7 @@ import { MainLayout } from './components/Layout/MainLayout';
 import { NotificationsScreen } from './components/Notifications/NotificationsScreen';
 import { ChatScreen } from './components/Chat/ChatScreen';
 import { DoctorProfile } from './components/Doctors/DoctorProfile';
+import { BookAppointment } from './components/Appointments/BookAppointment';
 import { FavoritesScreen } from './components/Favorites/FavoritesScreen';
 import { PaymentScreen } from './components/Payment/PaymentScreen';
 import { PrivacyScreen } from './components/Privacy/PrivacyScreen';
@@ -70,6 +71,7 @@ function App() {
             <Route path="home" element={<HomeScreen />} />
             <Route path="doctors" element={<DoctorsList />} />
             <Route path="doctors/:id" element={<DoctorProfile />} />
+            <Route path="doctors/:id/book" element={<BookAppointment />} />
             <Route path="appointments" element={<AppointmentsList />} />
             <Route path="chat" element={<ChatScreen />} />
             <Route path="profile" element={<ProfileScreen />} />

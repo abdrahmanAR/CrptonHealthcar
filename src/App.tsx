@@ -17,6 +17,11 @@ import { MainLayout } from './components/Layout/MainLayout';
 import { NotificationsScreen } from './components/Notifications/NotificationsScreen';
 import { ChatScreen } from './components/Chat/ChatScreen';
 import { DoctorProfile } from './components/Doctors/DoctorProfile';
+import { FavoritesScreen } from './components/Favorites/FavoritesScreen';
+import { PaymentScreen } from './components/Payment/PaymentScreen';
+import { PrivacyScreen } from './components/Privacy/PrivacyScreen';
+import { SettingsScreen } from './components/Settings/SettingsScreen';
+import { HelpScreen } from './components/Help/HelpScreen';
 
 // Protected Route Component
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -70,6 +75,11 @@ function App() {
             <Route path="profile" element={<ProfileScreen />} />
             <Route path="notifications" element={<NotificationsScreen />} />
             <Route path="records" element={<div>Records Coming Soon</div>} />
+            <Route path="favorites" element={<FavoritesScreen />} />
+            <Route path="payment" element={<PaymentScreen />} />
+            <Route path="privacy" element={<PrivacyScreen />} />
+            <Route path="settings" element={<SettingsScreen />} />
+            <Route path="help" element={<HelpScreen />} />
           </Route>
           
           {/* Catch all route */}

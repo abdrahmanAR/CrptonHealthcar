@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { variables } from '../../variables';
+import { useEffect } from 'react';
 import {
   Box,
   Typography,
@@ -112,6 +114,24 @@ export const HomeScreen: React.FC = () => {
     '9 AM', '10 AM', '11 AM', '12 AM', '1 PM', '2 PM', '3 PM', '4 PM'
   ];
 
+
+  const [departments, setDepartments] = useState([]);
+  function refreshList() {
+    fetch(variables.API_URL + "Department")
+      .then(response => response.json())
+      .then(data => {
+        setDepartments(data);
+        console.log("Fetched data:", data); // هنا ستظهر البيانات إذا وصلت من السيرفر
+      })
+      .catch(error => console.error("Fetch error:", error));
+  }
+
+  useEffect(() => {
+    refreshList();
+  }, []);
+  useEffect(() => {
+    console.log("departments", departments);
+  }, [departments]);
   // Featured doctors with real functionality
   const featuredDoctors = [
     {
@@ -687,11 +707,11 @@ export const HomeScreen: React.FC = () => {
               {featuredDoctors.slice(0, 2).map((doctor) => (
                 <ListItem 
                   key={doctor.id}
-                  button
                   onClick={() => {
                     setShowQuickBook(false);
                     handleBookAppointment(doctor.id);
                   }}
+                  sx={{ cursor: 'pointer' }}
                 >
                   <ListItemAvatar>
                     <Avatar src={doctor.avatar} />

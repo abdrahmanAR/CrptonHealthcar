@@ -61,7 +61,7 @@ function App() {
               <RegisterForm />
             </PublicRoute>
           } />
-          
+            
           {/* Protected Routes */}
           <Route path="/" element={
             <ProtectedRoute>

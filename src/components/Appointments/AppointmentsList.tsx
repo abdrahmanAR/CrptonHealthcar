@@ -12,6 +12,7 @@ import {
   AppBar,
   Toolbar,
   Rating,
+  Divider,
 } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
 import { useAppointmentStore } from '../../store/appointmentStore';
@@ -19,6 +20,10 @@ import {
   ArrowLeft, 
   Star,
   Heart,
+  Clock,
+  MapPin,
+  Calendar,
+  Phone,
 } from 'lucide-react';
 
 export const AppointmentsList: React.FC = () => {
@@ -75,20 +80,70 @@ export const AppointmentsList: React.FC = () => {
     },
   ];
 
+  // Sample upcoming appointments with detailed information
+  const upcomingAppointmentsData = [
+    {
+      id: '1',
+      doctorName: 'Dr. Sarah Johnson, M.D.',
+      specialty: 'Cardiology',
+      avatar: 'https://images.pexels.com/photos/4386466/pexels-photo-4386466.jpeg?auto=compress&cs=tinysrgb&w=400&h=400&dpr=2',
+      rating: 4.8,
+      isFavorite: true,
+      status: 'upcoming',
+      date: '2024-01-15',
+      time: '10:30 AM',
+      duration: '45 minutes',
+      location: 'Medical Center Building',
+      address: '123 Healthcare Ave, Suite 205',
+      room: 'Room 205',
+      phone: '+1 (555) 123-4567',
+      notes: 'Please arrive 15 minutes early. Bring your ID and insurance card.',
+      appointmentType: 'In-person consultation'
+    },
+    {
+      id: '2',
+      doctorName: 'Dr. Michael Chen, Ph.D.',
+      specialty: 'Dermatology',
+      avatar: 'https://images.pexels.com/photos/5452293/pexels-photo-5452293.jpeg?auto=compress&cs=tinysrgb&w=400&h=400&dpr=2',
+      rating: 4.9,
+      isFavorite: false,
+      status: 'upcoming',
+      date: '2024-01-18',
+      time: '2:00 PM',
+      duration: '30 minutes',
+      location: 'Skin Care Clinic',
+      address: '456 Wellness Street, Floor 3',
+      room: 'Room 301',
+      phone: '+1 (555) 987-6543',
+      notes: 'Virtual consultation. Please ensure stable internet connection.',
+      appointmentType: 'Video consultation'
+    },
+    {
+      id: '3',
+      doctorName: 'Dr. Emily Rodriguez, M.D.',
+      specialty: 'Pediatrics',
+      avatar: 'https://images.pexels.com/photos/6749778/pexels-photo-6749778.jpeg?auto=compress&cs=tinysrgb&w=400&h=400&dpr=2',
+      rating: 4.7,
+      isFavorite: true,
+      status: 'upcoming',
+      date: '2024-01-20',
+      time: '9:00 AM',
+      duration: '60 minutes',
+      location: 'Children\'s Medical Center',
+      address: '789 Pediatric Lane, Building A',
+      room: 'Room 102',
+      phone: '+1 (555) 456-7890',
+      notes: 'Annual checkup. Please bring vaccination records.',
+      appointmentType: 'In-person consultation'
+    }
+  ];
+
   const getFilteredAppointments = () => {
     switch (activeTab) {
       case 'Complete':
         return appointmentData.filter(apt => apt.status === 'completed');
       case 'Upcoming':
-        return upcomingAppointments.map(apt => ({
-          id: apt.id,
-          doctorName: apt.doctorName,
-          specialty: apt.doctorSpecialty,
-          avatar: apt.doctorAvatar,
-          rating: 4.8,
-          isFavorite: false,
-          status: apt.status
-        }));
+        return upcomingAppointmentsData;
       case 'Cancelled':
         return cancelledAppointments.map(apt => ({
           id: apt.id,
@@ -176,44 +231,168 @@ export const AppointmentsList: React.FC = () => {
                 </Box>
               </Box>
             </Box>
+
+            {/* Appointment Details for Upcoming */}
+            {activeTab === 'Upcoming' && appointment.date && (
+              <Box mb={2}>
+                <Divider sx={{ mb: 2 }} />
+                
+                {/* Date and Time */}
+                <Box display="flex" alignItems="center" gap={1} mb={1}>
+                  <Calendar size={16} color="#3B82F6" />
+                  <Typography variant="body2" fontWeight={500} color="#3B82F6">
+                    {new Date(appointment.date).toLocaleDateString('en-US', { 
+                      weekday: 'long', 
+                      year: 'numeric', 
+                      month: 'long', 
+                      day: 'numeric' 
+                    })}
+                  </Typography>
+                </Box>
+                
+                <Box display="flex" alignItems="center" gap={1} mb={1}>
+                  <Clock size={16} color="#3B82F6" />
+                  <Typography variant="body2" fontWeight={500} color="#3B82F6">
+                    {appointment.time} ({appointment.duration})
+                  </Typography>
+                </Box>
+
+                {/* Location */}
+                <Box display="flex" alignItems="center" gap={1} mb={1}>
+                  <MapPin size={16} color="#3B82F6" />
+                  <Box>
+                    <Typography variant="body2" fontWeight={500} color="#3B82F6">
+                      {appointment.location}
+                    </Typography>
+                    <Typography variant="body2" color="text.secondary" fontSize="0.75rem">
+                      {appointment.address} - {appointment.room}
+                    </Typography>
+                  </Box>
+                </Box>
+
+                {/* Phone */}
+                <Box display="flex" alignItems="center" gap={1} mb={1}>
+                  <Phone size={16} color="#3B82F6" />
+                  <Typography variant="body2" fontWeight={500} color="#3B82F6">
+                    {appointment.phone}
+                  </Typography>
+                </Box>
+
+                {/* Appointment Type */}
+                <Chip 
+                  label={appointment.appointmentType}
+                  size="small"
+                  sx={{
+                    backgroundColor: appointment.appointmentType.includes('Video') 
+                      ? 'rgba(34, 197, 94, 0.1)' 
+                      : 'rgba(59, 130, 246, 0.1)',
+                    color: appointment.appointmentType.includes('Video') 
+                      ? '#22C55E' 
+                      : '#3B82F6',
+                    fontSize: '0.75rem',
+                    fontWeight: 500,
+                    mb: 1
+                  }}
+                />
+
+                {/* Notes */}
+                {appointment.notes && (
+                  <Box 
+                    sx={{ 
+                      backgroundColor: 'rgba(251, 191, 36, 0.1)', 
+                      p: 1, 
+                      borderRadius: 2,
+                      border: '1px solid rgba(251, 191, 36, 0.2)'
+                    }}
+                  >
+                    <Typography variant="body2" color="#92400E" fontSize="0.75rem">
+                      📝 {appointment.notes}
+                    </Typography>
+                  </Box>
+                )}
+              </Box>
+            )}
             
             <Box display="flex" gap={1}>
-              <Button
-                variant="outlined"
-                size="small"
-                sx={{
-                  borderRadius: 3,
-                  textTransform: 'none',
-                  borderColor: 'rgba(59, 130, 246, 0.3)',
-                  color: '#3B82F6',
-                  backgroundColor: 'rgba(59, 130, 246, 0.05)',
-                  fontWeight: 500,
-                  px: 2,
-                  py: 0.5,
-                  '&:hover': { 
-                    borderColor: '#3B82F6', 
-                    backgroundColor: 'rgba(59, 130, 246, 0.1)',
-                  }
-                }}
-              >
-                Re-Book
-              </Button>
-              
-              <Button
-                variant="contained"
-                size="small"
-                sx={{
-                  borderRadius: 3,
-                  textTransform: 'none',
-                  backgroundColor: '#3B82F6',
-                  fontWeight: 500,
-                  px: 2,
-                  py: 0.5,
-                  '&:hover': { backgroundColor: '#2563EB' }
-                }}
-              >
-                Add Review
-              </Button>
+              {activeTab === 'Complete' ? (
+                <>
+                  <Button
+                    variant="outlined"
+                    size="small"
+                    sx={{
+                      borderRadius: 3,
+                      textTransform: 'none',
+                      borderColor: 'rgba(59, 130, 246, 0.3)',
+                      color: '#3B82F6',
+                      backgroundColor: 'rgba(59, 130, 246, 0.05)',
+                      fontWeight: 500,
+                      px: 2,
+                      py: 0.5,
+                      '&:hover': { 
+                        borderColor: '#3B82F6', 
+                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                      }
+                    }}
+                  >
+                    Re-Book
+                  </Button>
+                  
+                  <Button
+                    variant="contained"
+                    size="small"
+                    sx={{
+                      borderRadius: 3,
+                      textTransform: 'none',
+                      backgroundColor: '#3B82F6',
+                      fontWeight: 500,
+                      px: 2,
+                      py: 0.5,
+                      '&:hover': { backgroundColor: '#2563EB' }
+                    }}
+                  >
+                    Add Review
+                  </Button>
+                </>
+              ) : activeTab === 'Upcoming' ? (
+                <>
+                  <Button
+                    variant="outlined"
+                    size="small"
+                    sx={{
+                      borderRadius: 3,
+                      textTransform: 'none',
+                      borderColor: 'rgba(239, 68, 68, 0.3)',
+                      color: '#EF4444',
+                      backgroundColor: 'rgba(239, 68, 68, 0.05)',
+                      fontWeight: 500,
+                      px: 2,
+                      py: 0.5,
+                      '&:hover': { 
+                        borderColor: '#EF4444', 
+                        backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                      }
+                    }}
+                  >
+                    Cancel
+                  </Button>
+                  
+                  <Button
+                    variant="contained"
+                    size="small"
+                    sx={{
+                      borderRadius: 3,
+                      textTransform: 'none',
+                      backgroundColor: '#3B82F6',
+                      fontWeight: 500,
+                      px: 2,
+                      py: 0.5,
+                      '&:hover': { backgroundColor: '#2563EB' }
+                    }}
+                  >
+                    Reschedule
+                  </Button>
+                </>
+              ) : null}
             </Box>
           </Box>
         </Box>

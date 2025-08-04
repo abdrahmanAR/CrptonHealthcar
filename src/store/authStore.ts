@@ -1,88 +1,105 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+
+interface RegisterData {
+  name: string;
+  lastName: string;
+  email: string;
+  password: string;
+}
 
 interface User {
   id: string;
-  email: string;
-  firstName: string;
+  name: string;
   lastName: string;
-  avatar?: string;
-  role: 'patient' | 'doctor';
+  email: string;
+  roleUser: number;
+  avatar?: string; // Added avatar property
+  // يمكنك إضافة المزيد من الحقول حسب الحاجة
 }
 
 interface AuthState {
-  user: User | null;
-  isAuthenticated: boolean;
   isLoading: boolean;
+  isAuthenticated: boolean;
+  token: string | null;
+  user: User | null;
+  register: (data: RegisterData) => Promise<void>;
   login: (email: string, password: string) => Promise<void>;
-  register: (userData: Omit<User, 'id'> & { password: string }) => Promise<void>;
   logout: () => void;
-  updateUser: (userData: Partial<User>) => void;
 }
 
-export const useAuthStore = create<AuthState>()(
-  persist(
-    (set, get) => ({
-      user: null,
-      isAuthenticated: false,
-      isLoading: false,
-      
-      login: async (email: string, password: string) => {
-        set({ isLoading: true });
-        try {
-          // Simulate API call
-          await new Promise(resolve => setTimeout(resolve, 1000));
-          
-          const user: User = {
-            id: '1',
-            email,
-            firstName: 'John',
-            lastName: 'Doe',
-            role: 'patient',
-            avatar: 'https://images.pexels.com/photos/1222271/pexels-photo-1222271.jpeg?auto=compress&cs=tinysrgb&w=150&h=150&dpr=1'
-          };
-          
-          set({ user, isAuthenticated: true, isLoading: false });
-        } catch (error) {
-          set({ isLoading: false });
-          throw error;
-        }
-      },
-      
-      register: async (userData) => {
-        set({ isLoading: true });
-        try {
-          // Simulate API call
-          await new Promise(resolve => setTimeout(resolve, 1000));
-          
-          const user: User = {
-            id: Date.now().toString(),
-            email: userData.email,
-            firstName: userData.firstName,
-            lastName: userData.lastName,
-            role: userData.role,
-          };
-          
-          set({ user, isAuthenticated: true, isLoading: false });
-        } catch (error) {
-          set({ isLoading: false });
-          throw error;
-        }
-      },
-      
-      logout: () => {
-        set({ user: null, isAuthenticated: false });
-      },
-      
-      updateUser: (userData) => {
-        const currentUser = get().user;
-        if (currentUser) {
-          set({ user: { ...currentUser, ...userData } });
-        }
-      },
-    }),
-    {
-      name: 'auth-storage',
+export const useAuthStore = create<AuthState>((set) => ({
+  isLoading: false,
+  isAuthenticated: !!localStorage.getItem('token'),
+  token: localStorage.getItem('token'),
+  user: localStorage.getItem('user') ? JSON.parse(localStorage.getItem('user')!) : null,
+
+  register: async (data) => {
+    set({ isLoading: true });
+    try {
+      const response = await fetch('http://localhost:5273/api/Auth/register', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(data),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || 'Registration failed');
+      }
+
+      // يمكنك هنا حفظ التوكن أو إعادة التوجيه حسب الحاجة
+      console.log('✅ Registration successful:', result.message);
+    } catch (error) {
+      console.error('❌ Error during registration:', error);
+      throw error;
+    } finally {
+      set({ isLoading: false });
     }
-  )
-);
+  },
+
+  login: async (email, password) => {
+    set({ isLoading: true });
+    try {
+      const response = await fetch('http://localhost:5273/api/Auth/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ email, password }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || 'Invalid email or password');
+      }
+
+      // حفظ التوكن وبيانات المستخدم
+      if (result.token && result.user) {
+        localStorage.setItem('token', result.token);
+        localStorage.setItem('user', JSON.stringify(result.user));
+        set({ isAuthenticated: true, token: result.token, user: result.user });
+      } else {
+        throw new Error('No token or user returned from server');
+      }
+      console.log('✅ Login successful:', result);
+    } catch (error) {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      set({ isAuthenticated: false, token: null, user: null });
+      console.error('❌ Error during login:', error);
+      throw error;
+    } finally {
+      set({ isLoading: false });
+    }
+  },
+
+  logout: () => {
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    set({ isAuthenticated: false, token: null, user: null });
+  },
+}));

@@ -23,12 +23,12 @@ export const RegisterForm: React.FC = () => {
   const { register, isLoading } = useAuthStore();
   const [showPassword, setShowPassword] = useState(false);
   const [formData, setFormData] = useState({
-    firstName: '',
+    name: '',
     lastName: '',
     email: '',
     password: '',
     confirmPassword: '',
-    role: 'patient' as 'patient' | 'doctor',
+    // role: 'patient' as 'patient' | 'doctor', // أبقيه معلقًا
   });
   const [error, setError] = useState('');
 
@@ -43,11 +43,11 @@ export const RegisterForm: React.FC = () => {
     
     try {
       await register({
-        firstName: formData.firstName,
+        name: formData.name,
         lastName: formData.lastName,
         email: formData.email,
         password: formData.password,
-        role: formData.role,
+        // لا ترسل role
       });
       navigate('/home');
     } catch (err) {
@@ -98,8 +98,8 @@ export const RegisterForm: React.FC = () => {
             <TextField
               fullWidth
               label="First Name"
-              name="firstName"
-              value={formData.firstName}
+              name="name"
+              value={formData.name}
               onChange={handleChange}
               required
               InputProps={{
@@ -146,7 +146,7 @@ export const RegisterForm: React.FC = () => {
             }}
           />
           
-          <FormControl fullWidth sx={{ mb: 2 }}>
+       {/*   <FormControl fullWidth sx={{ mb: 2 }}>
             <InputLabel>Account Type</InputLabel>
             <Select
               name="role"
@@ -157,7 +157,7 @@ export const RegisterForm: React.FC = () => {
               <MenuItem value="patient">Patient</MenuItem>
               <MenuItem value="doctor">Doctor</MenuItem>
             </Select>
-          </FormControl>
+          </FormControl>*/}
           
           <TextField
             fullWidth

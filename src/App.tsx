@@ -23,12 +23,7 @@ import { PaymentScreen } from './components/Payment/PaymentScreen';
 import { PrivacyScreen } from './components/Privacy/PrivacyScreen';
 import { SettingsScreen } from './components/Settings/SettingsScreen';
 import { HelpScreen } from './components/Help/HelpScreen';
-
-// Protected Route Component
-const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { isAuthenticated } = useAuthStore();
-  return isAuthenticated ? <>{children}</> : <Navigate to="/welcome" replace />;
-};
+import ProtectedRoute from './components/common/ProtectedRoute';
 
 // Public Route Component (redirect to home if authenticated)
 const PublicRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {

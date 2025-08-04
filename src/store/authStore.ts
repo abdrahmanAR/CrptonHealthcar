@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { apiService } from '../services/api';
 
 interface RegisterData {
   name: string;
@@ -13,7 +14,12 @@ interface User {
   lastName: string;
   email: string;
   roleUser: number;
-  avatar?: string; // Added avatar property
+  location: string;
+  country: string;
+  city: string;
+  avatar?: string; 
+  phoneNumber: number;
+  // Added avatar property
   // يمكنك إضافة المزيد من الحقول حسب الحاجة
 }
 
@@ -36,21 +42,7 @@ export const useAuthStore = create<AuthState>((set) => ({
   register: async (data) => {
     set({ isLoading: true });
     try {
-      const response = await fetch('http://localhost:5273/api/Auth/register', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(data),
-      });
-
-      const result = await response.json();
-
-      if (!response.ok) {
-        throw new Error(result.error || 'Registration failed');
-      }
-
-      // يمكنك هنا حفظ التوكن أو إعادة التوجيه حسب الحاجة
+      const result = await apiService.register(data);
       console.log('✅ Registration successful:', result.message);
     } catch (error) {
       console.error('❌ Error during registration:', error);
@@ -63,19 +55,7 @@ export const useAuthStore = create<AuthState>((set) => ({
   login: async (email, password) => {
     set({ isLoading: true });
     try {
-      const response = await fetch('http://localhost:5273/api/Auth/login', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ email, password }),
-      });
-
-      const result = await response.json();
-
-      if (!response.ok) {
-        throw new Error(result.error || 'Invalid email or password');
-      }
+      const result = await apiService.login(email, password);
 
       // حفظ التوكن وبيانات المستخدم
       if (result.token && result.user) {

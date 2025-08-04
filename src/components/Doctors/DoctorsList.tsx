@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   Box,
   Typography,
@@ -13,6 +13,12 @@ import {
   Toolbar,
   TextField,
   InputAdornment,
+  FormControl,
+  InputLabel,
+  Select,
+  MenuItem,
+  Collapse,
+  Divider,
 } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
 import { useDoctorStore } from '../../store/doctorStore';
@@ -27,104 +33,91 @@ import {
   Star,
   MapPin,
   Clock,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 
 export const DoctorsList: React.FC = () => {
   const navigate = useNavigate();
-  const { doctors, toggleFavorite } = useDoctorStore();
+  const { 
+    doctors, 
+    toggleFavorite, 
+    isLoading, 
+    error,
+    fetchDoctors,
+    fetchDoctorsByLocation,
+    setLocationFilters: setStoreLocationFilters,
+    clearLocationFilters: clearStoreLocationFilters
+  } = useDoctorStore();
   
   const [sortBy, setSortBy] = useState('A-Z');
   const [searchQuery, setSearchQuery] = useState('');
+  const [showLocationFilter, setShowLocationFilter] = useState(false);
+  const [selectedCountry, setSelectedCountry] = useState('');
+  const [selectedCity, setSelectedCity] = useState('');
+  const [selectedVillage, setSelectedVillage] = useState('');
   
   const sortOptions = [
-    { label: 'A-Z', value: 'A-Z', icon: '🔤' },
+    { label: 'أ-ي', value: 'A-Z', icon: '🔤' },
     { label: '★', value: 'rating', icon: '⭐' },
-    { label: '♡', value: 'favorites', icon: '❤️' },
-    { label: '📍', value: 'location', icon: '📍' },
-    { label: '⏰', value: 'time', icon: '⏰' },
+    { label: 'المفضلة', value: 'favorites', icon: '❤️' },
+    { label: 'الذكور', value: 'male', icon: '👨' },
+    { label: 'الإناث', value: 'female', icon: '👩' },
   ];
 
-  // Enhanced doctors data with more properties for sorting
-  const enhancedDoctors = [
-    {
-      id: '1',
-      name: 'Dr. Alexander Bennett, Ph.D.',
-      specialty: 'Dermato-Genetics',
-      avatar: 'https://images.pexels.com/photos/6749778/pexels-photo-6749778.jpeg?auto=compress&cs=tinysrgb&w=200&h=200&dpr=1',
-      rating: 4.5,
-      consultations: 40,
-      isFavorite: false,
-      location: 'New York Medical Center',
-      nextAvailable: 'Today 2:00 PM',
-      experience: 8,
-      price: 120,
+  // Location data structure
+  const locationData = {
+    'Palestine': {
+      'Jerusalem': ['Old City', 'East Jerusalem', 'West Jerusalem', 'Mount Scopus'],
+      'Ramallah': ['Al-Bireh', 'Beituniya', 'Ein Qiniya', 'Jifna'],
+      'Bethlehem': ['Beit Jala', 'Beit Sahour', 'Al-Khader', 'Artas'],
+      'Hebron': ['Al-Khalil', 'Beit Ummar', 'Halhul', 'Yatta'],
     },
-    {
-      id: '2',
-      name: 'Dr. Michael Davidson, M.D.',
-      specialty: 'Solar Dermatology',
-      avatar: 'https://images.pexels.com/photos/5327921/pexels-photo-5327921.jpeg?auto=compress&cs=tinysrgb&w=200&h=200&dpr=1',
-      rating: 4.8,
-      consultations: 90,
-      isFavorite: false,
-      location: 'Downtown Clinic',
-      nextAvailable: 'Tomorrow 9:00 AM',
-      experience: 12,
-      price: 180,
+    'Iraq': {
+      'Baghdad': ['Karkh', 'Rusafa', 'Adhamiyah', 'Kadhimiyah'],
+      'Basra': ['Ashar', 'Al-Maqil', 'Al-Zubayr', 'Abu Al-Khasib'],
+      'Mosul': ['Al-Mansour', 'Al-Rashidiyah', 'Al-Sumood', 'Al-Zahraa'],
+      'Erbil': ['Ankawa', 'Salahaddin', 'Ainkawa', 'Christian Quarter'],
     },
-    {
-      id: '3',
-      name: 'Dr. Olivia Turner, M.D.',
-      specialty: 'Dermato-Endocrinology',
-      avatar: 'https://images.pexels.com/photos/5327580/pexels-photo-5327580.jpeg?auto=compress&cs=tinysrgb&w=200&h=200&dpr=1',
-      rating: 5.0,
-      consultations: 60,
-      isFavorite: true,
-      location: 'City Health Plaza',
-      nextAvailable: 'Today 4:00 PM',
-      experience: 15,
-      price: 150,
+    'Jordan': {
+      'Amman': ['Abdali', 'Sweifieh', 'Dabouq', 'Khalda'],
+      'Zarqa': ['Al-Hashemi', 'Al-Rusaifa', 'Al-Azraq', 'Al-Mafraq'],
+      'Irbid': ['Al-Husn', 'Al-Koura', 'Bani Kinanah', 'Al-Mazar'],
+      'Aqaba': ['Al-Aqaba', 'Wadi Araba', 'Al-Rashidiyah', 'Al-Sheikh Hussein'],
     },
-    {
-      id: '4',
-      name: 'Dr. Sophia Martinez, Ph.D.',
-      specialty: 'Cosmetic Bioengineering',
-      avatar: 'https://images.pexels.com/photos/5452293/pexels-photo-5452293.jpeg?auto=compress&cs=tinysrgb&w=200&h=200&dpr=1',
-      rating: 5.0,
-      consultations: 150,
-      isFavorite: false,
-      location: 'Medical Tower',
-      nextAvailable: 'Today 1:00 PM',
-      experience: 10,
-      price: 200,
+    'Dubai': {
+      'Downtown': ['Burj Khalifa', 'Dubai Mall', 'Business Bay', 'Financial Centre'],
+      'Marina': ['JBR', 'Palm Jumeirah', 'Dubai Marina', 'JLT'],
+      'Deira': ['Al-Rigga', 'Al-Muteena', 'Al-Barsha', 'Al-Satwa'],
+      'Sheikh Zayed Road': ['Al-Quoz', 'Al-Barsha', 'Al-Safa', 'Al-Wasl'],
     },
-    {
-      id: '5',
-      name: 'Dr. James Wilson, M.D.',
-      specialty: 'General Dermatology',
-      avatar: 'https://images.pexels.com/photos/5215024/pexels-photo-5215024.jpeg?auto=compress&cs=tinysrgb&w=200&h=200&dpr=1',
-      rating: 4.3,
-      consultations: 75,
-      isFavorite: false,
-      location: 'Westside Medical',
-      nextAvailable: 'Tomorrow 11:00 AM',
-      experience: 6,
-      price: 100,
+    'Israel': {
+      'Tel Aviv': ['Central Tel Aviv', 'Jaffa', 'Neve Tzedek', 'Florentin'],
+      'Haifa': ['Mount Carmel', 'Hadar', 'Wadi Nisnas', 'German Colony'],
+      'Jerusalem': ['West Jerusalem', 'Rehavia', 'Talpiot', 'German Colony'],
+      'Beer Sheva': ['Old City', 'Neighborhood Gimel', 'Neighborhood Dalet', 'Neighborhood Heh'],
     },
-    {
-      id: '6',
-      name: 'Dr. Emma Thompson, Ph.D.',
-      specialty: 'Pediatric Dermatology',
-      avatar: 'https://images.pexels.com/photos/5452201/pexels-photo-5452201.jpeg?auto=compress&cs=tinysrgb&w=200&h=200&dpr=1',
-      rating: 4.9,
-      consultations: 120,
-      isFavorite: true,
-      location: 'Children\'s Hospital',
-      nextAvailable: 'Today 3:30 PM',
-      experience: 14,
-      price: 160,
-    },
-  ];
+  };
+
+  // Transform doctors data to match the expected format
+  const enhancedDoctors = doctors.map(doctor => ({
+    ...doctor,
+    consultations: doctor.reviewCount || 0,
+    nextAvailable: 'Today 2:00 PM', // Default availability
+    experience: doctor.experience || '5 years',
+    price: doctor.price || 150,
+    country: doctor.country || 'Unknown',
+    city: doctor.city || 'Unknown',
+    village: doctor.village || 'Unknown',
+  }));
+
+  // Get available cities for selected country
+  const availableCities = selectedCountry ? Object.keys(locationData[selectedCountry as keyof typeof locationData] || {}) : [];
+  
+  // Get available villages for selected city
+  const availableVillages = selectedCity && selectedCountry 
+    ? (locationData[selectedCountry as keyof typeof locationData] as any)?.[selectedCity] || []
+    : [];
 
   // Sorting and filtering logic
   const sortedAndFilteredDoctors = useMemo(() => {
@@ -137,6 +130,17 @@ export const DoctorsList: React.FC = () => {
         doctor.specialty.toLowerCase().includes(searchQuery.toLowerCase()) ||
         doctor.location.toLowerCase().includes(searchQuery.toLowerCase())
       );
+    }
+
+    // Apply location filters
+    if (selectedCountry) {
+      filtered = filtered.filter(doctor => doctor.country === selectedCountry);
+    }
+    if (selectedCity) {
+      filtered = filtered.filter(doctor => doctor.city === selectedCity);
+    }
+    if (selectedVillage) {
+      filtered = filtered.filter(doctor => doctor.village === selectedVillage);
     }
 
     // Apply sorting
@@ -153,16 +157,21 @@ export const DoctorsList: React.FC = () => {
           if (!a.isFavorite && b.isFavorite) return 1;
           return b.rating - a.rating; // Then by rating
         
-        case 'location':
-          return a.location.localeCompare(b.location);
+        case 'male':
+          // Sort by gender (male first)
+          const aIsMale = a.gender === 'male' || a.gender === 'ذكر';
+          const bIsMale = b.gender === 'male' || b.gender === 'ذكر';
+          if (aIsMale && !bIsMale) return -1;
+          if (!aIsMale && bIsMale) return 1;
+          return a.name.localeCompare(b.name);
         
-        case 'time':
-          // Sort by availability (Today first, then Tomorrow)
-          const aToday = a.nextAvailable.includes('Today');
-          const bToday = b.nextAvailable.includes('Today');
-          if (aToday && !bToday) return -1;
-          if (!aToday && bToday) return 1;
-          return a.nextAvailable.localeCompare(b.nextAvailable);
+        case 'female':
+          // Sort by gender (female first)
+          const aIsFemale = a.gender === 'female' || a.gender === 'أنثى';
+          const bIsFemale = b.gender === 'female' || b.gender === 'أنثى';
+          if (aIsFemale && !bIsFemale) return -1;
+          if (!aIsFemale && bIsFemale) return 1;
+          return a.name.localeCompare(b.name);
         
         default:
           return 0;
@@ -170,11 +179,45 @@ export const DoctorsList: React.FC = () => {
     });
 
     return sorted;
-  }, [sortBy, searchQuery]);
+  }, [sortBy, searchQuery, selectedCountry, selectedCity, selectedVillage]);
 
   const handleSortChange = (newSortBy: string) => {
     setSortBy(newSortBy);
   };
+
+  const handleCountryChange = (country: string) => {
+    setSelectedCountry(country);
+    setSelectedCity('');
+    setSelectedVillage('');
+  };
+
+  const handleCityChange = (city: string) => {
+    setSelectedCity(city);
+    setSelectedVillage('');
+  };
+
+  const handleVillageChange = (village: string) => {
+    setSelectedVillage(village);
+  };
+
+  const clearLocationFilters = () => {
+    setSelectedCountry('');
+    setSelectedCity('');
+    setSelectedVillage('');
+    clearStoreLocationFilters();
+  };
+
+  // Fetch doctors on component mount
+  useEffect(() => {
+    fetchDoctors();
+  }, [fetchDoctors]);
+
+  // Update store location filters when local filters change
+  useEffect(() => {
+    setStoreLocationFilters(selectedCountry, selectedCity, selectedVillage);
+  }, [selectedCountry, selectedCity, selectedVillage, setStoreLocationFilters]);
+
+  const hasLocationFilters = selectedCountry || selectedCity || selectedVillage;
 
   const DoctorCard = ({ doctor }: { doctor: any }) => (
     <Card 
@@ -268,7 +311,7 @@ export const DoctorsList: React.FC = () => {
                   '&:hover': { backgroundColor: '#2563EB' }
                 }}
               >
-                Info
+                معلومات
               </Button>
               
               <Box display="flex" alignItems="center" gap={1}>
@@ -355,9 +398,9 @@ export const DoctorsList: React.FC = () => {
             <ArrowLeft size={24} />
           </IconButton>
           
-          <Typography variant="h6" fontWeight={600} color="#3B82F6">
-            Doctors
-          </Typography>
+                     <Typography variant="h6" fontWeight={600} color="#3B82F6">
+             الأطباء
+           </Typography>
           
           <Box display="flex" gap={1}>
             <IconButton sx={{ color: '#3B82F6' }}>
@@ -372,11 +415,11 @@ export const DoctorsList: React.FC = () => {
 
       <Container maxWidth="sm" sx={{ pt: 2 }}>
         {/* Search Bar */}
-        <TextField
-          fullWidth
-          placeholder="Search doctors, specialties, or locations..."
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
+                 <TextField
+           fullWidth
+           placeholder="البحث عن اسم الطبيب"
+           value={searchQuery}
+           onChange={(e) => setSearchQuery(e.target.value)}
           sx={{ 
             mb: 3,
             '& .MuiOutlinedInput-root': {
@@ -399,9 +442,9 @@ export const DoctorsList: React.FC = () => {
 
         {/* Sort By Section */}
         <Box mb={3}>
-          <Typography variant="body2" color="text.secondary" mb={1.5} fontWeight={500}>
-            Sort By
-          </Typography>
+                     <Typography variant="body2" color="text.secondary" mb={1.5} fontWeight={500}>
+             ترتيب حسب
+           </Typography>
           <Box display="flex" gap={1} sx={{ overflowX: 'auto', pb: 1 }}>
             {sortOptions.map((option) => (
               <Chip
@@ -429,42 +472,191 @@ export const DoctorsList: React.FC = () => {
           </Box>
         </Box>
 
-        {/* Results Count */}
-        <Box mb={2}>
-          <Typography variant="body2" color="text.secondary">
-            {sortedAndFilteredDoctors.length} doctor{sortedAndFilteredDoctors.length !== 1 ? 's' : ''} found
-            {searchQuery && ` for "${searchQuery}"`}
-          </Typography>
+        {/* Location Filter Section */}
+        <Box mb={3}>
+          <Box 
+            display="flex" 
+            alignItems="center" 
+            justifyContent="space-between"
+            onClick={() => setShowLocationFilter(!showLocationFilter)}
+            sx={{ 
+              cursor: 'pointer',
+              p: 1.5,
+              borderRadius: 2,
+              backgroundColor: hasLocationFilters ? 'rgba(59, 130, 246, 0.1)' : 'rgba(0, 0, 0, 0.02)',
+              border: hasLocationFilters ? '1px solid rgba(59, 130, 246, 0.3)' : '1px solid rgba(0, 0, 0, 0.1)',
+              transition: 'all 0.2s ease',
+              '&:hover': {
+                backgroundColor: hasLocationFilters ? 'rgba(59, 130, 246, 0.15)' : 'rgba(0, 0, 0, 0.05)',
+              }
+            }}
+          >
+            <Box display="flex" alignItems="center" gap={1}>
+              <MapPin size={20} color={hasLocationFilters ? '#3B82F6' : '#6B7280'} />
+                             <Typography variant="body2" fontWeight={500} color={hasLocationFilters ? '#3B82F6' : 'text.secondary'}>
+                 فلتر الموقع
+               </Typography>
+              {hasLocationFilters && (
+                <Chip 
+                  label={`${selectedCountry}${selectedCity ? `, ${selectedCity}` : ''}${selectedVillage ? `, ${selectedVillage}` : ''}`}
+                  size="small"
+                  sx={{ 
+                    backgroundColor: '#3B82F6', 
+                    color: 'white',
+                    fontSize: '0.7rem',
+                    height: 20
+                  }}
+                />
+              )}
+            </Box>
+            {showLocationFilter ? <ChevronUp size={20} color="#6B7280" /> : <ChevronDown size={20} color="#6B7280" />}
+          </Box>
+
+          <Collapse in={showLocationFilter}>
+            <Box sx={{ mt: 2, p: 2, backgroundColor: 'rgba(59, 130, 246, 0.05)', borderRadius: 2 }}>
+              <Box display="flex" gap={2} flexDirection={{ xs: 'column', sm: 'row' }}>
+                {/* Country Selection */}
+                <FormControl fullWidth size="small">
+                                     <InputLabel>الدولة</InputLabel>
+                   <Select
+                     value={selectedCountry}
+                     onChange={(e) => handleCountryChange(e.target.value)}
+                     label="الدولة"
+                    sx={{ borderRadius: 2 }}
+                  >
+                                         <MenuItem value="">جميع الدول</MenuItem>
+                    {Object.keys(locationData).map((country) => (
+                      <MenuItem key={country} value={country}>{country}</MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+
+                {/* City Selection */}
+                <FormControl fullWidth size="small" disabled={!selectedCountry}>
+                                     <InputLabel>المدينة</InputLabel>
+                   <Select
+                     value={selectedCity}
+                     onChange={(e) => handleCityChange(e.target.value)}
+                     label="المدينة"
+                    sx={{ borderRadius: 2 }}
+                  >
+                                         <MenuItem value="">جميع المدن</MenuItem>
+                    {availableCities.map((city) => (
+                      <MenuItem key={city} value={city}>{city}</MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+
+                {/* Village Selection */}
+                <FormControl fullWidth size="small" disabled={!selectedCity}>
+                                     <InputLabel>القرية/الحي</InputLabel>
+                   <Select
+                     value={selectedVillage}
+                     onChange={(e) => handleVillageChange(e.target.value)}
+                     label="القرية/الحي"
+                    sx={{ borderRadius: 2 }}
+                  >
+                                         <MenuItem value="">جميع القرى</MenuItem>
+                    {availableVillages.map((village: string) => (
+                      <MenuItem key={village} value={village}>{village}</MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+              </Box>
+
+              {/* Clear Filters Button */}
+              {hasLocationFilters && (
+                <Box mt={2} display="flex" justifyContent="center">
+                  <Button
+                    variant="outlined"
+                    size="small"
+                    onClick={clearLocationFilters}
+                    sx={{ 
+                      borderRadius: 2,
+                      borderColor: '#EF4444',
+                      color: '#EF4444',
+                      '&:hover': {
+                        borderColor: '#DC2626',
+                        backgroundColor: 'rgba(239, 68, 68, 0.05)',
+                      }
+                    }}
+                  >
+                                         مسح فلاتر الموقع
+                  </Button>
+                </Box>
+              )}
+            </Box>
+          </Collapse>
         </Box>
 
+        {/* Loading State */}
+        {isLoading && (
+          <Box display="flex" justifyContent="center" alignItems="center" py={4}>
+                         <Typography variant="body1" color="text.secondary">
+               جاري تحميل الأطباء...
+             </Typography>
+          </Box>
+        )}
+
+        {/* Error State */}
+        {error && !isLoading && (
+          <Card sx={{ textAlign: 'center', py: 6, borderRadius: 4, mb: 3 }}>
+                         <Typography variant="h6" color="error" mt={2} mb={1}>
+               خطأ في تحميل الأطباء
+             </Typography>
+             <Typography variant="body2" color="text.secondary" mb={3}>
+               {error}
+             </Typography>
+            <Button 
+              variant="outlined" 
+              onClick={() => fetchDoctors()}
+              sx={{ borderRadius: 2 }}
+            >
+                             إعادة المحاولة
+            </Button>
+          </Card>
+        )}
+
+        {/* Results Count */}
+        {!isLoading && !error && (
+          <Box mb={2}>
+                         <Typography variant="body2" color="text.secondary">
+               تم العثور على {sortedAndFilteredDoctors.length} طبيب{sortedAndFilteredDoctors.length !== 1 ? 'اً' : ''}
+               {searchQuery && ` لـ "${searchQuery}"`}
+             </Typography>
+          </Box>
+        )}
+
         {/* Doctors List */}
-        <Box>
-          {sortedAndFilteredDoctors.length > 0 ? (
-            sortedAndFilteredDoctors.map((doctor) => (
-              <DoctorCard key={doctor.id} doctor={doctor} />
-            ))
-          ) : (
-            <Card sx={{ textAlign: 'center', py: 6, borderRadius: 4 }}>
-              <Search size={48} color="#9CA3AF" />
-              <Typography variant="h6" color="text.secondary" mt={2} mb={1}>
-                No doctors found
-              </Typography>
-              <Typography variant="body2" color="text.secondary" mb={3}>
-                Try adjusting your search or filters
-              </Typography>
-              <Button 
-                variant="outlined" 
-                onClick={() => {
-                  setSearchQuery('');
-                  setSortBy('A-Z');
-                }}
-                sx={{ borderRadius: 2 }}
-              >
-                Clear Filters
-              </Button>
-            </Card>
-          )}
-        </Box>
+        {!isLoading && !error && (
+          <Box>
+            {sortedAndFilteredDoctors.length > 0 ? (
+              sortedAndFilteredDoctors.map((doctor) => (
+                <DoctorCard key={doctor.id} doctor={doctor} />
+              ))
+            ) : (
+              <Card sx={{ textAlign: 'center', py: 6, borderRadius: 4 }}>
+                <Search size={48} color="#9CA3AF" />
+                                 <Typography variant="h6" color="text.secondary" mt={2} mb={1}>
+                   لم يتم العثور على أطباء
+                 </Typography>
+                 <Typography variant="body2" color="text.secondary" mb={3}>
+                   حاول تعديل البحث أو الفلاتر
+                 </Typography>
+                <Button 
+                  variant="outlined" 
+                  onClick={() => {
+                    setSearchQuery('');
+                    setSortBy('A-Z');
+                  }}
+                  sx={{ borderRadius: 2 }}
+                >
+                                     مسح الفلاتر
+                </Button>
+              </Card>
+            )}
+          </Box>
+        )}
       </Container>
     </Box>
   );

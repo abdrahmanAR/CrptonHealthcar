@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Box,
   Typography,
@@ -13,9 +13,12 @@ import {
   Toolbar,
   Rating,
   Divider,
+  Alert,
+  Snackbar,
 } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
 import { useAppointmentStore } from '../../store/appointmentStore';
+import { useAuthStore } from '../../store/authStore';
 import { 
   ArrowLeft, 
   Star,
@@ -28,134 +31,94 @@ import {
 
 export const AppointmentsList: React.FC = () => {
   const navigate = useNavigate();
+  const { user } = useAuthStore();
   const { 
     appointments, 
+    isLoading,
+    error,
+    fetchAppointments,
+    fetchAppointmentsByStatus,
+    cancelAppointment,
+    addReview,
+    clearError,
     getUpcomingAppointments,
-    getCompletedAppointments 
+    getCompletedAppointments,
+    getCancelledAppointments
   } = useAppointmentStore();
   
   const [activeTab, setActiveTab] = useState('Complete');
+  const [showError, setShowError] = useState(false);
 
-  const completedAppointments = getCompletedAppointments();
-  const upcomingAppointments = getUpcomingAppointments();
-  const cancelledAppointments = appointments.filter(apt => apt.status === 'cancelled');
-
-  // Sample data matching the image
-  const appointmentData = [
-    {
-      id: '1',
-      doctorName: 'Dr. Olivia Turner, M.D.',
-      specialty: 'Dermato-Endocrinology',
-      avatar: 'https://images.pexels.com/photos/5327580/pexels-photo-5327580.jpeg?auto=compress&cs=tinysrgb&w=400&h=400&dpr=2',
-      rating: 5,
-      isFavorite: true,
-      status: 'completed'
-    },
-    {
-      id: '2',
-      doctorName: 'Dr. Alexander Bennett, Ph.D.',
-      specialty: 'Dermato-Genetics',
-      avatar: 'https://images.pexels.com/photos/6749778/pexels-photo-6749778.jpeg?auto=compress&cs=tinysrgb&w=400&h=400&dpr=2',
-      rating: 4.5,
-      isFavorite: false,
-      status: 'completed'
-    },
-    {
-      id: '3',
-      doctorName: 'Dr. Sophia Martinez, Ph.D.',
-      specialty: 'Cosmetic Bioengineering',
-      avatar: 'https://images.pexels.com/photos/5452293/pexels-photo-5452293.jpeg?auto=compress&cs=tinysrgb&w=400&h=400&dpr=2',
-      rating: 5,
-      isFavorite: false,
-      status: 'completed'
-    },
-    {
-      id: '4',
-      doctorName: 'Dr. Olivia Turner, M.D.',
-      specialty: 'Dermato-Endocrinology',
-      avatar: 'https://images.pexels.com/photos/5327580/pexels-photo-5327580.jpeg?auto=compress&cs=tinysrgb&w=400&h=400&dpr=2',
-      rating: 5,
-      isFavorite: true,
-      status: 'completed'
-    },
-  ];
-
-  // Sample upcoming appointments with detailed information
-  const upcomingAppointmentsData = [
-    {
-      id: '1',
-      doctorName: 'Dr. Sarah Johnson, M.D.',
-      specialty: 'Cardiology',
-      avatar: 'https://images.pexels.com/photos/4386466/pexels-photo-4386466.jpeg?auto=compress&cs=tinysrgb&w=400&h=400&dpr=2',
-      rating: 4.8,
-      isFavorite: true,
-      status: 'upcoming',
-      date: '2024-01-15',
-      time: '10:30 AM',
-      duration: '45 minutes',
-      location: 'Medical Center Building',
-      address: '123 Healthcare Ave, Suite 205',
-      room: 'Room 205',
-      phone: '+1 (555) 123-4567',
-      notes: 'Please arrive 15 minutes early. Bring your ID and insurance card.',
-      appointmentType: 'In-person consultation'
-    },
-    {
-      id: '2',
-      doctorName: 'Dr. Michael Chen, Ph.D.',
-      specialty: 'Dermatology',
-      avatar: 'https://images.pexels.com/photos/5452293/pexels-photo-5452293.jpeg?auto=compress&cs=tinysrgb&w=400&h=400&dpr=2',
-      rating: 4.9,
-      isFavorite: false,
-      status: 'upcoming',
-      date: '2024-01-18',
-      time: '2:00 PM',
-      duration: '30 minutes',
-      location: 'Skin Care Clinic',
-      address: '456 Wellness Street, Floor 3',
-      room: 'Room 301',
-      phone: '+1 (555) 987-6543',
-      notes: 'Virtual consultation. Please ensure stable internet connection.',
-      appointmentType: 'Video consultation'
-    },
-    {
-      id: '3',
-      doctorName: 'Dr. Emily Rodriguez, M.D.',
-      specialty: 'Pediatrics',
-      avatar: 'https://images.pexels.com/photos/6749778/pexels-photo-6749778.jpeg?auto=compress&cs=tinysrgb&w=400&h=400&dpr=2',
-      rating: 4.7,
-      isFavorite: true,
-      status: 'upcoming',
-      date: '2024-01-20',
-      time: '9:00 AM',
-      duration: '60 minutes',
-      location: 'Children\'s Medical Center',
-      address: '789 Pediatric Lane, Building A',
-      room: 'Room 102',
-      phone: '+1 (555) 456-7890',
-      notes: 'Annual checkup. Please bring vaccination records.',
-      appointmentType: 'In-person consultation'
+  // Load appointments when component mounts
+  useEffect(() => {
+    if (user?.id) {
+      fetchAppointments(user.id);
     }
-  ];
+  }, [user?.id, fetchAppointments]);
+
+  // Handle error display
+  useEffect(() => {
+    if (error) {
+      setShowError(true);
+    }
+  }, [error]);
+
+  const handleTabChange = async (tab: string) => {
+    setActiveTab(tab);
+    if (user?.id) {
+      try {
+        if (tab === 'Complete') {
+          await fetchAppointmentsByStatus(user.id, 'Completed');
+        } else if (tab === 'Upcoming') {
+          await fetchAppointmentsByStatus(user.id, 'Confirmed');
+        } else if (tab === 'Cancelled') {
+          await fetchAppointmentsByStatus(user.id, 'Cancelled');
+        }
+      } catch (error) {
+        console.error('Failed to fetch appointments by status:', error);
+      }
+    }
+  };
+
+  const handleCancelAppointment = async (appointmentId: string) => {
+    try {
+      await cancelAppointment(appointmentId, 'Cancelled by patient');
+      // Refresh appointments after cancellation
+      if (user?.id) {
+        await fetchAppointments(user.id);
+      }
+    } catch (error) {
+      console.error('Failed to cancel appointment:', error);
+    }
+  };
+
+  const handleAddReview = async (appointmentId: string, rating: number, comment: string) => {
+    try {
+      await addReview(appointmentId, rating, comment);
+      // Refresh appointments after adding review
+      if (user?.id) {
+        await fetchAppointments(user.id);
+      }
+    } catch (error) {
+      console.error('Failed to add review:', error);
+    }
+  };
+
+  const handleCloseError = () => {
+    setShowError(false);
+    clearError();
+  };
 
   const getFilteredAppointments = () => {
     switch (activeTab) {
       case 'Complete':
-        return appointmentData.filter(apt => apt.status === 'completed');
+        return getCompletedAppointments();
       case 'Upcoming':
-        return upcomingAppointmentsData;
+        return getUpcomingAppointments();
       case 'Cancelled':
-        return cancelledAppointments.map(apt => ({
-          id: apt.id,
-          doctorName: apt.doctorName,
-          specialty: apt.doctorSpecialty,
-          avatar: apt.doctorAvatar,
-          rating: 4.5,
-          isFavorite: false,
-          status: apt.status
-        }));
+        return getCancelledAppointments();
       default:
-        return appointmentData;
+        return appointments;
     }
   };
 
@@ -180,7 +143,7 @@ export const AppointmentsList: React.FC = () => {
       <CardContent sx={{ p: 3 }}>
         <Box display="flex" gap={2}>
           <Avatar 
-            src={appointment.avatar} 
+            src={appointment.doctorAvatar || 'https://images.pexels.com/photos/5327580/pexels-photo-5327580.jpeg?auto=compress&cs=tinysrgb&w=400&h=400&dpr=2'} 
             sx={{ 
               width: 80, 
               height: 80,
@@ -196,12 +159,12 @@ export const AppointmentsList: React.FC = () => {
                   {appointment.doctorName}
                 </Typography>
                 <Typography variant="body2" color="text.secondary" mb={1}>
-                  {appointment.specialty}
+                  {appointment.doctorSpecialty || 'General Medicine'}
                 </Typography>
                 
                 <Box display="flex" alignItems="center" gap={1} mb={2}>
                   <Rating 
-                    value={appointment.rating} 
+                    value={appointment.doctorRating || 4.5} 
                     readOnly 
                     size="small"
                     sx={{
@@ -211,7 +174,7 @@ export const AppointmentsList: React.FC = () => {
                     }}
                   />
                   <Typography variant="body2" color="text.secondary">
-                    {appointment.rating}
+                    {appointment.doctorRating || 4.5}
                   </Typography>
                   <IconButton 
                     size="small"
@@ -233,7 +196,7 @@ export const AppointmentsList: React.FC = () => {
             </Box>
 
             {/* Appointment Details for Upcoming */}
-            {activeTab === 'Upcoming' && appointment.date && (
+            {activeTab === 'Upcoming' && appointment.appointmentDate && (
               <Box mb={2}>
                 <Divider sx={{ mb: 2 }} />
                 
@@ -241,7 +204,7 @@ export const AppointmentsList: React.FC = () => {
                 <Box display="flex" alignItems="center" gap={1} mb={1}>
                   <Calendar size={16} color="#3B82F6" />
                   <Typography variant="body2" fontWeight={500} color="#3B82F6">
-                    {new Date(appointment.date).toLocaleDateString('en-US', { 
+                    {new Date(appointment.appointmentDate).toLocaleDateString('en-US', { 
                       weekday: 'long', 
                       year: 'numeric', 
                       month: 'long', 
@@ -253,40 +216,46 @@ export const AppointmentsList: React.FC = () => {
                 <Box display="flex" alignItems="center" gap={1} mb={1}>
                   <Clock size={16} color="#3B82F6" />
                   <Typography variant="body2" fontWeight={500} color="#3B82F6">
-                    {appointment.time} ({appointment.duration})
+                    {appointment.appointmentTime} ({appointment.duration})
                   </Typography>
                 </Box>
 
                 {/* Location */}
-                <Box display="flex" alignItems="center" gap={1} mb={1}>
-                  <MapPin size={16} color="#3B82F6" />
-                  <Box>
-                    <Typography variant="body2" fontWeight={500} color="#3B82F6">
-                      {appointment.location}
-                    </Typography>
-                    <Typography variant="body2" color="text.secondary" fontSize="0.75rem">
-                      {appointment.address} - {appointment.room}
-                    </Typography>
+                {appointment.location && (
+                  <Box display="flex" alignItems="center" gap={1} mb={1}>
+                    <MapPin size={16} color="#3B82F6" />
+                    <Box>
+                      <Typography variant="body2" fontWeight={500} color="#3B82F6">
+                        {appointment.location}
+                      </Typography>
+                      {appointment.address && (
+                        <Typography variant="body2" color="text.secondary" fontSize="0.75rem">
+                          {appointment.address} {appointment.room && `- ${appointment.room}`}
+                        </Typography>
+                      )}
+                    </Box>
                   </Box>
-                </Box>
+                )}
 
                 {/* Phone */}
-                <Box display="flex" alignItems="center" gap={1} mb={1}>
-                  <Phone size={16} color="#3B82F6" />
-                  <Typography variant="body2" fontWeight={500} color="#3B82F6">
-                    {appointment.phone}
-                  </Typography>
-                </Box>
+                {appointment.phone && (
+                  <Box display="flex" alignItems="center" gap={1} mb={1}>
+                    <Phone size={16} color="#3B82F6" />
+                    <Typography variant="body2" fontWeight={500} color="#3B82F6">
+                      {appointment.phone}
+                    </Typography>
+                  </Box>
+                )}
 
                 {/* Appointment Type */}
                 <Chip 
-                  label={appointment.appointmentType}
+                  label={appointment.type || 'In-person consultation'}
                   size="small"
                   sx={{
-                    backgroundColor: appointment.appointmentType.includes('Video') 
+                    backgroundColor: appointment.type?.includes('Video') 
                       ? 'rgba(34, 197, 94, 0.1)' 
                       : 'rgba(59, 130, 246, 0.1)',
-                    color: appointment.appointmentType.includes('Video') 
+                    color: appointment.type?.includes('Video') 
                       ? '#22C55E' 
                       : '#3B82F6',
                     fontSize: '0.75rem',
@@ -319,6 +288,7 @@ export const AppointmentsList: React.FC = () => {
                   <Button
                     variant="outlined"
                     size="small"
+                    onClick={() => navigate('/doctors')}
                     sx={{
                       borderRadius: 3,
                       textTransform: 'none',
@@ -337,27 +307,31 @@ export const AppointmentsList: React.FC = () => {
                     Re-Book
                   </Button>
                   
-                  <Button
-                    variant="contained"
-                    size="small"
-                    sx={{
-                      borderRadius: 3,
-                      textTransform: 'none',
-                      backgroundColor: '#3B82F6',
-                      fontWeight: 500,
-                      px: 2,
-                      py: 0.5,
-                      '&:hover': { backgroundColor: '#2563EB' }
-                    }}
-                  >
-                    Add Review
-                  </Button>
+                  {!appointment.reviewSubmitted && (
+                    <Button
+                      variant="contained"
+                      size="small"
+                      onClick={() => handleAddReview(appointment.id, 5, 'Great experience!')}
+                      sx={{
+                        borderRadius: 3,
+                        textTransform: 'none',
+                        backgroundColor: '#3B82F6',
+                        fontWeight: 500,
+                        px: 2,
+                        py: 0.5,
+                        '&:hover': { backgroundColor: '#2563EB' }
+                      }}
+                    >
+                      Add Review
+                    </Button>
+                  )}
                 </>
               ) : activeTab === 'Upcoming' ? (
                 <>
                   <Button
                     variant="outlined"
                     size="small"
+                    onClick={() => handleCancelAppointment(appointment.id)}
                     sx={{
                       borderRadius: 3,
                       textTransform: 'none',
@@ -379,6 +353,7 @@ export const AppointmentsList: React.FC = () => {
                   <Button
                     variant="contained"
                     size="small"
+                    onClick={() => navigate('/book-appointment')}
                     sx={{
                       borderRadius: 3,
                       textTransform: 'none',
@@ -438,7 +413,7 @@ export const AppointmentsList: React.FC = () => {
             <Chip
               key={tab}
               label={tab}
-              onClick={() => setActiveTab(tab)}
+              onClick={() => handleTabChange(tab)}
               sx={{
                 backgroundColor: activeTab === tab ? '#3B82F6' : 'rgba(59, 130, 246, 0.1)',
                 color: activeTab === tab ? 'white' : '#3B82F6',
@@ -456,37 +431,60 @@ export const AppointmentsList: React.FC = () => {
           ))}
         </Box>
 
+        {/* Loading State */}
+        {isLoading && (
+          <Card sx={{ textAlign: 'center', py: 6, borderRadius: 4 }}>
+            <Typography variant="h6" color="text.secondary" mb={1}>
+              Loading appointments...
+            </Typography>
+          </Card>
+        )}
+
         {/* Appointments List */}
-        <Box>
-          {filteredAppointments.length > 0 ? (
-            filteredAppointments.map((appointment) => (
-              <AppointmentCard key={appointment.id} appointment={appointment} />
-            ))
-          ) : (
-            <Card sx={{ textAlign: 'center', py: 6, borderRadius: 4 }}>
-              <Star size={48} color="#9CA3AF" />
-              <Typography variant="h6" color="text.secondary" mt={2} mb={1}>
-                No {activeTab.toLowerCase()} appointments
-              </Typography>
-              <Typography variant="body2" color="text.secondary" mb={3}>
-                {activeTab === 'Upcoming' 
-                  ? 'Book your next appointment with a qualified doctor'
-                  : `Your ${activeTab.toLowerCase()} appointments will appear here`
-                }
-              </Typography>
-              {activeTab === 'Upcoming' && (
-                <Button 
-                  variant="contained" 
-                  onClick={() => navigate('/doctors')}
-                  sx={{ borderRadius: 2 }}
-                >
-                  Find a Doctor
-                </Button>
-              )}
-            </Card>
-          )}
-        </Box>
+        {!isLoading && (
+          <Box>
+            {filteredAppointments.length > 0 ? (
+              filteredAppointments.map((appointment) => (
+                <AppointmentCard key={appointment.id} appointment={appointment} />
+              ))
+            ) : (
+              <Card sx={{ textAlign: 'center', py: 6, borderRadius: 4 }}>
+                <Star size={48} color="#9CA3AF" />
+                <Typography variant="h6" color="text.secondary" mt={2} mb={1}>
+                  No {activeTab.toLowerCase()} appointments
+                </Typography>
+                <Typography variant="body2" color="text.secondary" mb={3}>
+                  {activeTab === 'Upcoming' 
+                    ? 'Book your next appointment with a qualified doctor'
+                    : `Your ${activeTab.toLowerCase()} appointments will appear here`
+                  }
+                </Typography>
+                {activeTab === 'Upcoming' && (
+                  <Button 
+                    variant="contained" 
+                    onClick={() => navigate('/doctors')}
+                    sx={{ borderRadius: 2 }}
+                  >
+                    Find a Doctor
+                  </Button>
+                )}
+              </Card>
+            )}
+          </Box>
+        )}
       </Container>
+
+      {/* Error Snackbar */}
+      <Snackbar
+        open={showError}
+        autoHideDuration={6000}
+        onClose={handleCloseError}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+      >
+        <Alert onClose={handleCloseError} severity="error" sx={{ width: '100%' }}>
+          {error}
+        </Alert>
+      </Snackbar>
     </Box>
   );
 };

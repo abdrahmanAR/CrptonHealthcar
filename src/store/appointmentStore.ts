@@ -1,125 +1,214 @@
 import { create } from 'zustand';
+import { apiService } from '../services/api';
 
+// Interface matching your backend AppointmentDto
 export interface Appointment {
   id: string;
+  patientId: string;
   doctorId: string;
+  
+  // Doctor information
   doctorName: string;
   doctorSpecialty: string;
   doctorAvatar: string;
-  date: Date;
-  time: string;
-  status: 'upcoming' | 'completed' | 'cancelled';
-  type: 'video' | 'in-person';
+  doctorRating: number;
+  isFavorite: boolean;
+  
+  // Appointment details
+  appointmentDate: string;
+  appointmentTime: string;
+  duration: string;
+  status: string;
+  type: string;
+  
+  // Location information
+  location: string;
+  address: string;
+  room: string;
+  phone: string;
+  
+  // Additional information
   notes?: string;
+  details?: string;
   price: number;
+  
+  // Patient information
+  patientName: string;
+  
+  // Completed appointment information
+  completedAt?: string;
+  reviewSubmitted: boolean;
+  reviewRating?: number;
+  reviewComment?: string;
+  
+  // Cancelled appointment information
+  cancellationReason?: string;
+  cancelledAt?: string;
+  
+  // Insurance information
+  insuranceCovered: boolean;
+  insuranceProvider?: string;
+  
+  // Timestamps
+  createdAt: string;
 }
 
 interface AppointmentState {
   appointments: Appointment[];
   isLoading: boolean;
-  addAppointment: (appointment: Omit<Appointment, 'id'>) => void;
-  updateAppointment: (id: string, updates: Partial<Appointment>) => void;
-  cancelAppointment: (id: string) => void;
+  error: string | null;
+  
+  // API methods
+  fetchAppointments: (patientId: string) => Promise<void>;
+  fetchAppointmentsByStatus: (patientId: string, status: string) => Promise<void>;
+  createAppointment: (appointmentData: any) => Promise<void>;
+  updateAppointment: (id: string, updates: any) => Promise<void>;
+  cancelAppointment: (id: string, reason: string) => Promise<void>;
+  rescheduleAppointment: (id: string, newDate: string, newTime: string) => Promise<void>;
+  addReview: (id: string, rating: number, comment: string) => Promise<void>;
+  completeAppointment: (id: string) => Promise<void>;
+  deleteAppointment: (id: string) => Promise<void>;
+  
+  // Helper methods
   getUpcomingAppointments: () => Appointment[];
   getCompletedAppointments: () => Appointment[];
+  getCancelledAppointments: () => Appointment[];
+  clearError: () => void;
 }
 
 export const useAppointmentStore = create<AppointmentState>((set, get) => ({
-  appointments: [
-    {
-      id: '1',
-      doctorId: '1',
-      doctorName: 'Dr. Sarah Johnson',
-      doctorSpecialty: 'Cardiologist',
-      doctorAvatar: 'https://images.pexels.com/photos/5327580/pexels-photo-5327580.jpeg?auto=compress&cs=tinysrgb&w=150&h=150&dpr=1',
-      date: new Date(2024, 0, 25, 10, 0),
-      time: '10:00 AM',
-      status: 'upcoming',
-      type: 'video',
-      price: 150,
-    },
-    {
-      id: '2',
-      doctorId: '2',
-      doctorName: 'Dr. Michael Chen',
-      doctorSpecialty: 'Dermatologist',
-      doctorAvatar: 'https://images.pexels.com/photos/6749778/pexels-photo-6749778.jpeg?auto=compress&cs=tinysrgb&w=150&h=150&dpr=1',
-      date: new Date(2024, 0, 20, 14, 30),
-      time: '2:30 PM',
-      status: 'completed',
-      type: 'in-person',
-      price: 120,
-    },
-    {
-      id: '3',
-      doctorId: '3',
-      doctorName: 'Dr. Emily Rodriguez',
-      doctorSpecialty: 'Pediatrician',
-      doctorAvatar: 'https://images.pexels.com/photos/5452293/pexels-photo-5452293.jpeg?auto=compress&cs=tinysrgb&w=150&h=150&dpr=1',
-      date: new Date(2024, 1, 15, 9, 0),
-      time: '9:00 AM',
-      status: 'upcoming',
-      type: 'in-person',
-      price: 100,
-    },
-    {
-      id: '4',
-      doctorId: '4',
-      doctorName: 'Dr. David Wilson',
-      doctorSpecialty: 'Orthopedist',
-      doctorAvatar: 'https://images.pexels.com/photos/5327921/pexels-photo-5327921.jpeg?auto=compress&cs=tinysrgb&w=150&h=150&dpr=1',
-      date: new Date(2024, 0, 10, 16, 0),
-      time: '4:00 PM',
-      status: 'cancelled',
-      type: 'video',
-      price: 180,
-    },
-    {
-      id: '5',
-      doctorId: '1',
-      doctorName: 'Dr. Sarah Johnson',
-      doctorSpecialty: 'Cardiologist',
-      doctorAvatar: 'https://images.pexels.com/photos/5327580/pexels-photo-5327580.jpeg?auto=compress&cs=tinysrgb&w=150&h=150&dpr=1',
-      date: new Date(2023, 11, 15, 11, 30),
-      time: '11:30 AM',
-      status: 'completed',
-      type: 'video',
-      price: 150,
-    },
-  ],
+  appointments: [],
   isLoading: false,
-  
-  addAppointment: (appointment) => {
-    const newAppointment: Appointment = {
-      ...appointment,
-      id: Date.now().toString(),
-    };
-    set((state) => ({
-      appointments: [...state.appointments, newAppointment],
-    }));
+  error: null,
+
+  fetchAppointments: async (patientId: string) => {
+    set({ isLoading: true, error: null });
+    try {
+      const appointments = await apiService.getAppointments(patientId);
+      set({ appointments, isLoading: false });
+    } catch (error) {
+      set({ error: error instanceof Error ? error.message : 'Failed to fetch appointments', isLoading: false });
+    }
   },
-  
-  updateAppointment: (id, updates) => {
-    set((state) => ({
-      appointments: state.appointments.map((appointment) =>
-        appointment.id === id ? { ...appointment, ...updates } : appointment
-      ),
-    }));
+
+  fetchAppointmentsByStatus: async (patientId: string, status: string) => {
+    set({ isLoading: true, error: null });
+    try {
+      const appointments = await apiService.getAppointmentsByStatus(patientId, status);
+      set({ appointments, isLoading: false });
+    } catch (error) {
+      set({ error: error instanceof Error ? error.message : 'Failed to fetch appointments', isLoading: false });
+    }
   },
-  
-  cancelAppointment: (id) => {
-    set((state) => ({
-      appointments: state.appointments.map((appointment) =>
-        appointment.id === id ? { ...appointment, status: 'cancelled' as const } : appointment
-      ),
-    }));
+
+  createAppointment: async (appointmentData: any) => {
+    set({ isLoading: true, error: null });
+    try {
+      const newAppointment = await apiService.createAppointment(appointmentData);
+      set((state) => ({
+        appointments: [...state.appointments, newAppointment],
+        isLoading: false,
+      }));
+    } catch (error) {
+      set({ error: error instanceof Error ? error.message : 'Failed to create appointment', isLoading: false });
+    }
   },
-  
+
+  updateAppointment: async (id: string, updates: any) => {
+    set({ isLoading: true, error: null });
+    try {
+      await apiService.updateAppointment(id, updates);
+      // Refresh appointments after update
+      const user = JSON.parse(localStorage.getItem('user') || '{}');
+      await get().fetchAppointments(user.id);
+    } catch (error) {
+      set({ error: error instanceof Error ? error.message : 'Failed to update appointment', isLoading: false });
+    }
+  },
+
+  cancelAppointment: async (id: string, reason: string) => {
+    set({ isLoading: true, error: null });
+    try {
+      await apiService.cancelAppointment(id, reason);
+      // Refresh appointments after cancellation
+      const user = JSON.parse(localStorage.getItem('user') || '{}');
+      await get().fetchAppointments(user.id);
+    } catch (error) {
+      set({ error: error instanceof Error ? error.message : 'Failed to cancel appointment', isLoading: false });
+    }
+  },
+
+  rescheduleAppointment: async (id: string, newDate: string, newTime: string) => {
+    set({ isLoading: true, error: null });
+    try {
+      await apiService.rescheduleAppointment(id, newDate, newTime);
+      // Refresh appointments after reschedule
+      const user = JSON.parse(localStorage.getItem('user') || '{}');
+      await get().fetchAppointments(user.id);
+    } catch (error) {
+      set({ error: error instanceof Error ? error.message : 'Failed to reschedule appointment', isLoading: false });
+    }
+  },
+
+  addReview: async (id: string, rating: number, comment: string) => {
+    set({ isLoading: true, error: null });
+    try {
+      await apiService.addReview(id, rating, comment);
+      // Refresh appointments after adding review
+      const user = JSON.parse(localStorage.getItem('user') || '{}');
+      await get().fetchAppointments(user.id);
+    } catch (error) {
+      set({ error: error instanceof Error ? error.message : 'Failed to add review', isLoading: false });
+    }
+  },
+
+  completeAppointment: async (id: string) => {
+    set({ isLoading: true, error: null });
+    try {
+      await apiService.completeAppointment(id);
+      // Refresh appointments after completion
+      const user = JSON.parse(localStorage.getItem('user') || '{}');
+      await get().fetchAppointments(user.id);
+    } catch (error) {
+      set({ error: error instanceof Error ? error.message : 'Failed to complete appointment', isLoading: false });
+    }
+  },
+
+  deleteAppointment: async (id: string) => {
+    set({ isLoading: true, error: null });
+    try {
+      await apiService.deleteAppointment(id);
+      // Remove from local state
+      set((state) => ({
+        appointments: state.appointments.filter(apt => apt.id !== id),
+        isLoading: false,
+      }));
+    } catch (error) {
+      set({ error: error instanceof Error ? error.message : 'Failed to delete appointment', isLoading: false });
+    }
+  },
+
+  // Helper methods
   getUpcomingAppointments: () => {
-    return get().appointments.filter(appointment => appointment.status === 'upcoming');
+    return get().appointments.filter(appointment => 
+      appointment.status.toLowerCase() === 'confirmed' || 
+      appointment.status.toLowerCase() === 'pending'
+    );
   },
-  
+
   getCompletedAppointments: () => {
-    return get().appointments.filter(appointment => appointment.status === 'completed');
+    return get().appointments.filter(appointment => 
+      appointment.status.toLowerCase() === 'completed'
+    );
+  },
+
+  getCancelledAppointments: () => {
+    return get().appointments.filter(appointment => 
+      appointment.status.toLowerCase() === 'cancelled'
+    );
+  },
+
+  clearError: () => {
+    set({ error: null });
   },
 }));

@@ -5,7 +5,6 @@ import {
   Container,
   Avatar,
   List,
-  ListItem,
   ListItemIcon,
   ListItemText,
   IconButton,
@@ -20,9 +19,10 @@ import {
   TextField,
   Divider,
 } from '@mui/material';
+import ListItem from '@mui/material/ListItem';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
-import { 
+import {
   ArrowLeft,
   User,
   Heart,
@@ -37,30 +37,44 @@ import {
   Moon,
   Globe,
 } from 'lucide-react';
+import { updateUserProfile } from '../../services/api';
 
 export const ProfileScreen: React.FC = () => {
   const navigate = useNavigate();
-  const { user, logout, updateUser } = useAuthStore();
+  const { user, logout } = useAuthStore();
   const [showEditDialog, setShowEditDialog] = useState(false);
   const [showLogoutDialog, setShowLogoutDialog] = useState(false);
   const [notifications, setNotifications] = useState(true);
   const [darkMode, setDarkMode] = useState(false);
+  const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   const [editForm, setEditForm] = useState({
-    firstName: user?.firstName || '',
+    name: user?.name || '',
     lastName: user?.lastName || '',
     email: user?.email || '',
+    country: user?.country || '',
+    city: user?.city || '',
+    phoneNumber: user?.phoneNumber || '',
+    avatar: user?.avatar || '',
   });
+
 
   const handleLogout = () => {
     logout();
     navigate('/welcome');
   };
 
-  const handleSaveProfile = () => {
-    updateUser(editForm);
-    setShowEditDialog(false);
+  const handleSaveProfile = async () => {
+    if (!user) return;
+    try {
+      await updateUserProfile(user.id, editForm);
+      localStorage.removeItem('user'); // امسح بيانات المستخدم
+      logout(); // استدعاء دالة تسجيل الخروج من الـ store
+      setShowEditDialog(false);
+      navigate('/welcome'); // أو '/login'
+    } catch (error) {
+      alert('حدث خطأ أثناء التحديث');
+    }
   };
-
   const menuItems = [
     {
       icon: User,
@@ -133,32 +147,32 @@ export const ProfileScreen: React.FC = () => {
   ];
 
   return (
-    <Box sx={{ 
+    <Box sx={{
       background: 'linear-gradient(180deg, #E8F2FF 0%, #F8FAFF 50%, #FFFFFF 100%)',
       minHeight: '100vh',
       pb: 10,
     }}>
       {/* Header */}
-      <AppBar 
-        position="static" 
+      <AppBar
+        position="static"
         elevation={0}
-        sx={{ 
+        sx={{
           backgroundColor: 'transparent',
           color: '#3B82F6',
         }}
       >
         <Toolbar sx={{ justifyContent: 'space-between', px: 2 }}>
-          <IconButton 
+          <IconButton
             onClick={() => navigate('/home')}
             sx={{ color: '#3B82F6' }}
           >
             <ArrowLeft size={24} />
           </IconButton>
-          
+
           <Typography variant="h6" fontWeight={600} color="#3B82F6">
             My Profile
           </Typography>
-          
+
           <Box width={48} /> {/* Spacer for centering */}
         </Toolbar>
       </AppBar>
@@ -167,16 +181,16 @@ export const ProfileScreen: React.FC = () => {
         {/* Profile Header */}
         <Box display="flex" flexDirection="column" alignItems="center" mb={4}>
           <Box position="relative" mb={2}>
-            <Avatar 
+            <Avatar
               src={user?.avatar}
-              sx={{ 
-                width: 120, 
+              sx={{
+                width: 120,
                 height: 120,
                 border: '4px solid white',
                 boxShadow: '0 8px 24px rgba(0, 0, 0, 0.15)',
               }}
             >
-              {user?.firstName?.[0]}{user?.lastName?.[0]}
+              {user?.name?.[0]}{user?.lastName?.[0]}
             </Avatar>
             <IconButton
               sx={{
@@ -194,11 +208,11 @@ export const ProfileScreen: React.FC = () => {
               <Edit size={18} />
             </IconButton>
           </Box>
-          
+
           <Typography variant="h5" fontWeight={600} color="#1F2937" mb={0.5}>
-            {user?.firstName} {user?.lastName}
+            {user?.name} {user?.lastName}
           </Typography>
-          
+
           <Typography variant="body2" color="text.secondary">
             {user?.email}
           </Typography>
@@ -209,10 +223,10 @@ export const ProfileScreen: React.FC = () => {
           <List sx={{ backgroundColor: 'white', borderRadius: 4, boxShadow: '0 2px 12px rgba(0, 0, 0, 0.08)' }}>
             {menuItems.map((item, index) => (
               <React.Fragment key={item.title}>
-                <ListItem 
-                  button 
+                <ListItem
+                  component="button"
                   onClick={item.action}
-                  sx={{ 
+                  sx={{
                     py: 2,
                     '&:hover': { backgroundColor: 'rgba(59, 130, 246, 0.05)' }
                   }}
@@ -232,7 +246,7 @@ export const ProfileScreen: React.FC = () => {
                       <item.icon size={20} color="#3B82F6" />
                     </Box>
                   </ListItemIcon>
-                  <ListItemText 
+                  <ListItemText
                     primary={item.title}
                     secondary={item.subtitle}
                     primaryTypographyProps={{ fontWeight: 500 }}
@@ -253,10 +267,10 @@ export const ProfileScreen: React.FC = () => {
           <List sx={{ backgroundColor: 'white', borderRadius: 4, boxShadow: '0 2px 12px rgba(0, 0, 0, 0.08)' }}>
             {settingsItems.map((item, index) => (
               <React.Fragment key={item.title}>
-                <ListItem 
-                  button={!item.showSwitch}
+                <ListItem
+                  component={!item.showSwitch ? 'button' : 'li'}
                   onClick={!item.showSwitch ? item.action : undefined}
-                  sx={{ 
+                  sx={{
                     py: 2,
                     '&:hover': { backgroundColor: item.showSwitch ? 'transparent' : 'rgba(59, 130, 246, 0.05)' }
                   }}
@@ -276,7 +290,7 @@ export const ProfileScreen: React.FC = () => {
                       <item.icon size={20} color="#3B82F6" />
                     </Box>
                   </ListItemIcon>
-                  <ListItemText 
+                  <ListItemText
                     primary={item.title}
                     secondary={item.subtitle}
                     primaryTypographyProps={{ fontWeight: 500 }}
@@ -298,10 +312,10 @@ export const ProfileScreen: React.FC = () => {
 
         {/* Logout */}
         <List sx={{ backgroundColor: 'white', borderRadius: 4, boxShadow: '0 2px 12px rgba(0, 0, 0, 0.08)' }}>
-          <ListItem 
-            button 
+          <ListItem
+            component="button"
             onClick={() => setShowLogoutDialog(true)}
-            sx={{ 
+            sx={{
               py: 2,
               '&:hover': { backgroundColor: 'rgba(239, 68, 68, 0.05)' }
             }}
@@ -321,7 +335,7 @@ export const ProfileScreen: React.FC = () => {
                 <LogOut size={20} color="#EF4444" />
               </Box>
             </ListItemIcon>
-            <ListItemText 
+            <ListItemText
               primary="Logout"
               secondary="Sign out of your account"
               primaryTypographyProps={{ fontWeight: 500, color: '#EF4444' }}
@@ -330,8 +344,8 @@ export const ProfileScreen: React.FC = () => {
         </List>
 
         {/* Edit Profile Dialog */}
-        <Dialog 
-          open={showEditDialog} 
+        <Dialog
+          open={showEditDialog}
           onClose={() => setShowEditDialog(false)}
           maxWidth="sm"
           fullWidth
@@ -346,8 +360,8 @@ export const ProfileScreen: React.FC = () => {
               <TextField
                 fullWidth
                 label="First Name"
-                value={editForm.firstName}
-                onChange={(e) => setEditForm({ ...editForm, firstName: e.target.value })}
+                value={editForm.name}
+                onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
                 sx={{ mt: 1 }}
               />
               <TextField
@@ -357,32 +371,52 @@ export const ProfileScreen: React.FC = () => {
                 onChange={(e) => setEditForm({ ...editForm, lastName: e.target.value })}
                 sx={{ mt: 1 }}
               />
+
             </Box>
-            <TextField
-              fullWidth
-              label="Email"
-              type="email"
-              value={editForm.email}
-              onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
-              sx={{ mb: 2 }}
-            />
+            <TextField fullWidth label="Email" value={editForm.email} onChange={e => setEditForm({ ...editForm, email: e.target.value })} sx={{ mb: 2 }} />
+            <TextField fullWidth label="Country" value={editForm.country} onChange={e => setEditForm({ ...editForm, country: e.target.value })} sx={{ mb: 2 }} />
+            <TextField fullWidth label="City" value={editForm.city} onChange={e => setEditForm({ ...editForm, city: e.target.value })} sx={{ mb: 2 }} />
+            <TextField fullWidth label="Phone Number" value={editForm.phoneNumber} onChange={e => setEditForm({ ...editForm, phoneNumber: e.target.value })} sx={{ mb: 2 }} />
+            <TextField fullWidth label="Avatar URL" value={editForm.avatar} onChange={e => setEditForm({ ...editForm, avatar: e.target.value })} sx={{ mb: 2 }} />
+
           </DialogContent>
           <DialogActions>
             <Button onClick={() => setShowEditDialog(false)}>
               Cancel
             </Button>
-            <Button 
+            <Button
               variant="contained"
-              onClick={handleSaveProfile}
+              onClick={() => setShowConfirmDialog(true)}
             >
               Save Changes
             </Button>
           </DialogActions>
         </Dialog>
 
+        {/* Confirmation Dialog */}
+        <Dialog open={showConfirmDialog} onClose={() => setShowConfirmDialog(false)}>
+          <DialogTitle>تأكيد التعديل</DialogTitle>
+          <DialogContent>
+            <Typography>هل أنت متأكد من أنك تريد تغيير هذه الإعدادات؟</Typography>
+          </DialogContent>
+          <DialogActions>
+            <Button onClick={() => setShowConfirmDialog(false)}>إلغاء</Button>
+            <Button
+              variant="contained"
+              color="primary"
+              onClick={async () => {
+                await handleSaveProfile();
+                setShowConfirmDialog(false);
+              }}
+            >
+              نعم، تأكيد
+            </Button>
+          </DialogActions>
+        </Dialog>
+
         {/* Logout Confirmation Dialog */}
-        <Dialog 
-          open={showLogoutDialog} 
+        <Dialog
+          open={showLogoutDialog}
           onClose={() => setShowLogoutDialog(false)}
           maxWidth="xs"
           fullWidth
@@ -401,7 +435,7 @@ export const ProfileScreen: React.FC = () => {
             <Button onClick={() => setShowLogoutDialog(false)}>
               Cancel
             </Button>
-            <Button 
+            <Button
               variant="contained"
               color="error"
               onClick={handleLogout}

@@ -22,6 +22,7 @@ import {
 } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
 import { useDoctorStore } from '../../store/doctorStore';
+import { useAuthStore } from '../../store/authStore';
 import { 
   ArrowLeft, 
   Search, 
@@ -39,15 +40,18 @@ import {
 
 export const DoctorsList: React.FC = () => {
   const navigate = useNavigate();
+  const { user } = useAuthStore();
   const { 
     doctors, 
-    toggleFavorite, 
     isLoading, 
     error,
     fetchDoctors,
     fetchDoctorsByLocation,
     setLocationFilters: setStoreLocationFilters,
-    clearLocationFilters: clearStoreLocationFilters
+    clearLocationFilters: clearStoreLocationFilters,
+    addToFavorites,
+    removeFromFavorites,
+    checkIsFavorite
   } = useDoctorStore();
   
   const [sortBy, setSortBy] = useState('A-Z');
@@ -219,79 +223,92 @@ export const DoctorsList: React.FC = () => {
 
   const hasLocationFilters = selectedCountry || selectedCity || selectedVillage;
 
-  const DoctorCard = ({ doctor }: { doctor: any }) => (
-    <Card 
-      sx={{ 
-        mb: 2,
-        borderRadius: 4,
-        backgroundColor: 'rgba(139, 92, 246, 0.08)',
-        border: '1px solid rgba(139, 92, 246, 0.1)',
-        boxShadow: '0 2px 12px rgba(139, 92, 246, 0.1)',
-        cursor: 'pointer',
-        transition: 'all 0.2s ease',
-        '&:hover': { 
-          transform: 'translateY(-2px)',
-          boxShadow: '0 4px 20px rgba(139, 92, 246, 0.15)',
+  const DoctorCard = ({ doctor }: { doctor: any }) => {
+    const handleToggleFavorite = async (e: React.MouseEvent) => {
+      e.stopPropagation();
+      try {
+        if (user?.id) {
+          if (doctor.isFavorite) {
+            await removeFromFavorites(doctor.id, user.id);
+          } else {
+            await addToFavorites(doctor.id, user.id);
+          }
         }
-      }}
-      onClick={() => navigate(`/doctors/${doctor.id}`)}
-    >
-      <CardContent sx={{ p: 3 }}>
-        <Box display="flex" gap={2}>
-          <Avatar 
-            src={doctor.avatar} 
-            sx={{ 
-              width: 80, 
-              height: 80,
-              border: '3px solid white',
-              boxShadow: '0 4px 12px rgba(0, 0, 0, 0.1)'
-            }}
-          />
-          
-          <Box flex={1}>
-            <Box display="flex" justifyContent="space-between" alignItems="start" mb={1}>
-              <Box>
-                <Typography variant="h6" fontWeight={600} color="#3B82F6" mb={0.5}>
-                  {doctor.name}
-                </Typography>
-                <Typography variant="body2" color="text.secondary" mb={1}>
-                  {doctor.specialty}
-                </Typography>
-                
-                <Box display="flex" alignItems="center" gap={1} mb={1}>
-                  <MapPin size={14} color="#6B7280" />
-                  <Typography variant="caption" color="text.secondary">
-                    {doctor.location}
+      } catch (error) {
+        console.error('Error toggling favorite:', error);
+      }
+    };
+
+    return (
+      <Card 
+        sx={{ 
+          mb: 2,
+          borderRadius: 4,
+          backgroundColor: 'rgba(139, 92, 246, 0.08)',
+          border: '1px solid rgba(139, 92, 246, 0.1)',
+          boxShadow: '0 2px 12px rgba(139, 92, 246, 0.1)',
+          cursor: 'pointer',
+          transition: 'all 0.2s ease',
+          '&:hover': { 
+            transform: 'translateY(-2px)',
+            boxShadow: '0 4px 20px rgba(139, 92, 246, 0.15)',
+          }
+        }}
+        onClick={() => navigate(`/doctors/${doctor.id}`)}
+      >
+        <CardContent sx={{ p: 3 }}>
+          <Box display="flex" gap={2}>
+            <Avatar 
+              src={doctor.avatar} 
+              sx={{ 
+                width: 80, 
+                height: 80,
+                border: '3px solid white',
+                boxShadow: '0 4px 12px rgba(0, 0, 0, 0.1)'
+              }}
+            />
+            
+            <Box flex={1}>
+              <Box display="flex" justifyContent="space-between" alignItems="start" mb={1}>
+                <Box>
+                  <Typography variant="h6" fontWeight={600} color="#3B82F6" mb={0.5}>
+                    {doctor.name}
                   </Typography>
+                  <Typography variant="body2" color="text.secondary" mb={1}>
+                    {doctor.specialty}
+                  </Typography>
+                  
+                  <Box display="flex" alignItems="center" gap={1} mb={1}>
+                    <MapPin size={14} color="#6B7280" />
+                    <Typography variant="caption" color="text.secondary">
+                      {doctor.location}
+                    </Typography>
+                  </Box>
+                  
+                  <Box display="flex" alignItems="center" gap={1} mb={2}>
+                    <Clock size={14} color="#10B981" />
+                    <Typography variant="caption" color="#10B981" fontWeight={500}>
+                      {doctor.nextAvailable}
+                    </Typography>
+                  </Box>
                 </Box>
                 
-                <Box display="flex" alignItems="center" gap={1} mb={2}>
-                  <Clock size={14} color="#10B981" />
-                  <Typography variant="caption" color="#10B981" fontWeight={500}>
-                    {doctor.nextAvailable}
-                  </Typography>
-                </Box>
+                <IconButton 
+                  size="small"
+                  onClick={handleToggleFavorite}
+                  sx={{ 
+                    backgroundColor: 'white',
+                    boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
+                    '&:hover': { backgroundColor: '#F9FAFB' }
+                  }}
+                >
+                  <Heart 
+                    size={16} 
+                    color={doctor.isFavorite ? '#EF4444' : '#9CA3AF'}
+                    fill={doctor.isFavorite ? '#EF4444' : 'none'}
+                  />
+                </IconButton>
               </Box>
-              
-              <IconButton 
-                size="small"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  toggleFavorite(doctor.id);
-                }}
-                sx={{ 
-                  backgroundColor: 'white',
-                  boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
-                  '&:hover': { backgroundColor: '#F9FAFB' }
-                }}
-              >
-                <Heart 
-                  size={16} 
-                  color={doctor.isFavorite ? '#EF4444' : '#9CA3AF'}
-                  fill={doctor.isFavorite ? '#EF4444' : 'none'}
-                />
-              </IconButton>
-            </Box>
             
             <Box display="flex" justifyContent="space-between" alignItems="center">
               <Button
@@ -373,7 +390,8 @@ export const DoctorsList: React.FC = () => {
         </Box>
       </CardContent>
     </Card>
-  );
+    );
+  };
 
   return (
     <Box sx={{ 

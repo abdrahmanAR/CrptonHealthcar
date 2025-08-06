@@ -55,6 +55,12 @@ interface DoctorState {
   fetchDoctors: () => Promise<void>;
   fetchDoctorsByLocation: (country?: string, city?: string, village?: string) => Promise<void>;
   fetchDoctorById: (id: string) => Promise<Doctor | null>;
+  
+  // Favorites API Actions
+  fetchUserFavorites: (patientId: string) => Promise<void>;
+  addToFavorites: (doctorId: string, patientId: string) => Promise<void>;
+  removeFromFavorites: (doctorId: string, patientId: string) => Promise<void>;
+  checkIsFavorite: (doctorId: string, patientId: string) => Promise<boolean>;
 }
 
 export const useDoctorStore = create<DoctorState>((set, get) => ({
@@ -147,6 +153,92 @@ export const useDoctorStore = create<DoctorState>((set, get) => ({
       set({ doctors: transformedDoctors, isLoading: false });
     } catch (error) {
       set({ error: error instanceof Error ? error.message : 'Failed to fetch doctors', isLoading: false });
+    }
+  },
+
+  // Favorites API Actions
+  fetchUserFavorites: async (patientId: string) => {
+    set({ isLoading: true, error: null });
+    try {
+      const favoritesData = await apiService.getUserFavorites(patientId);
+      console.log('Favorites data received:', favoritesData);
+      
+      const transformedFavorites: Doctor[] = favoritesData.map((favorite: any) => ({
+        id: favorite.doctor.id,
+        name: favorite.doctor.fullName || `Dr. ${favorite.doctor.fullName}`,
+        specialty: favorite.doctor.specialization || 'General Medicine',
+        avatar: favorite.doctor.avatar || 'https://images.pexels.com/photos/5327580/pexels-photo-5327580.jpeg?auto=compress&cs=tinysrgb&w=200&h=200&dpr=1',
+        rating: 4.5,
+        reviewCount: favorite.doctor.connections || 0,
+        experience: '5 years',
+        location: `${favorite.doctor.city || ''}, ${favorite.doctor.country || ''}`,
+        price: 150,
+        availability: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
+        bio: `Dr. ${favorite.doctor.fullName} is a specialized doctor in ${favorite.doctor.specialization || 'general medicine'}.`,
+        education: ['Medical Degree'],
+        languages: ['English', 'Arabic'],
+        isFavorite: true,
+        fullName: favorite.doctor.fullName,
+        email: favorite.doctor.email,
+        specialization: favorite.doctor.specialization,
+        lastLogin: favorite.doctor.lastLogin,
+        connections: favorite.doctor.connections,
+        country: favorite.doctor.country || 'غير محدد',
+        city: favorite.doctor.city || 'غير محدد',
+        village: favorite.doctor.village || 'غير محدد',
+        gender: favorite.doctor.gender || 'غير محدد',
+      }));
+      set({ favorites: transformedFavorites, isLoading: false });
+    } catch (error) {
+      console.error('Error fetching favorites:', error);
+      set({ error: error instanceof Error ? error.message : 'Failed to fetch favorites', isLoading: false });
+    }
+  },
+
+  addToFavorites: async (doctorId: string, patientId: string) => {
+    try {
+      await apiService.addToFavorites(doctorId, patientId);
+      // تحديث حالة الطبيب في القائمة المحلية
+      set((state) => ({
+        doctors: state.doctors.map((doctor) =>
+          doctor.id === doctorId ? { ...doctor, isFavorite: true } : doctor
+        ),
+      }));
+    } catch (error) {
+      set({ error: error instanceof Error ? error.message : 'Failed to add to favorites' });
+      throw error;
+    }
+  },
+
+  removeFromFavorites: async (doctorId: string, patientId: string) => {
+    try {
+      await apiService.removeFromFavorites(doctorId, patientId);
+      // تحديث حالة الطبيب في القائمة المحلية
+      set((state) => ({
+        doctors: state.doctors.map((doctor) =>
+          doctor.id === doctorId ? { ...doctor, isFavorite: false } : doctor
+        ),
+        favorites: state.favorites.filter((doctor) => doctor.id !== doctorId),
+      }));
+    } catch (error) {
+      set({ error: error instanceof Error ? error.message : 'Failed to remove from favorites' });
+      throw error;
+    }
+  },
+
+  checkIsFavorite: async (doctorId: string, patientId: string) => {
+    try {
+      const result = await apiService.isFavorite(doctorId, patientId);
+      // تحديث حالة الطبيب في القائمة المحلية
+      set((state) => ({
+        doctors: state.doctors.map((doctor) =>
+          doctor.id === doctorId ? { ...doctor, isFavorite: result.isFavorite } : doctor
+        ),
+      }));
+      return result.isFavorite;
+    } catch (error) {
+      console.error('Failed to check favorite status:', error);
+      return false;
     }
   },
 

@@ -29,6 +29,7 @@ class ApiService {
     if (!response.ok) {
       // قد تكون الاستجابة ليست JSON (500 غالباً)
       const text = await response.text().catch(() => '');
+      console.error(`API Error: ${response.status} - ${text}`);
       throw new Error(text || `HTTP error! status: ${response.status}`);
     }
     return response.json();
@@ -239,6 +240,45 @@ class ApiService {
       headers: this.getHeaders({ auth: false }),
     });
     return this.handleResponse<any>(response);
+  }
+
+  // ===== Favorites =====
+  async getUserFavorites(patientId: string): Promise<any[]> {
+    const response = await fetch(`${API_BASE_URL}/Favorite/GetUserFavorites/${patientId}`, {
+      headers: this.getHeaders({ auth: true, json: false }),
+    });
+    return this.handleResponse<any[]>(response);
+  }
+
+  async addToFavorites(doctorId: string, patientId: string): Promise<any> {
+    const response = await fetch(`${API_BASE_URL}/Favorite/AddToFavorites`, {
+      method: 'POST',
+      headers: this.getHeaders({ auth: true, json: true }),
+      body: JSON.stringify({ doctorId, patientId }),
+    });
+    return this.handleResponse<any>(response);
+  }
+
+  async removeFromFavorites(doctorId: string, patientId: string): Promise<any> {
+    const response = await fetch(`${API_BASE_URL}/Favorite/RemoveFromFavorites/${patientId}/${doctorId}`, {
+      method: 'DELETE',
+      headers: this.getHeaders({ auth: true, json: false }),
+    });
+    return this.handleResponse<any>(response);
+  }
+
+  async isFavorite(doctorId: string, patientId: string): Promise<{ isFavorite: boolean }> {
+    const response = await fetch(`${API_BASE_URL}/Favorite/IsFavorite/${patientId}/${doctorId}`, {
+      headers: this.getHeaders({ auth: true, json: false }),
+    });
+    return this.handleResponse<{ isFavorite: boolean }>(response);
+  }
+
+  async getFavoritesCount(patientId: string): Promise<{ count: number }> {
+    const response = await fetch(`${API_BASE_URL}/Favorite/GetFavoritesCount/${patientId}`, {
+      headers: this.getHeaders({ auth: true, json: false }),
+    });
+    return this.handleResponse<{ count: number }>(response);
   }
 }
 

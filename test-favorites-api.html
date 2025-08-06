@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>اختبار API المفضلة</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            direction: rtl;
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        .result {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+            white-space: pre-wrap;
+        }
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        .success {
+            background: #d4edda;
+            color: #155724;
+        }
+    </style>
+</head>
+<body>
+    <h1>اختبار API المفضلة</h1>
+    
+    <div class="test-section">
+        <h3>1. اختبار جلب المفضلة</h3>
+        <button onclick="testGetFavorites()">جلب المفضلة</button>
+        <div id="getFavoritesResult" class="result"></div>
+    </div>
+
+    <div class="test-section">
+        <h3>2. اختبار إضافة للمفضلة</h3>
+        <input type="text" id="doctorId" placeholder="معرف الطبيب" value="">
+        <button onclick="testAddToFavorites()">إضافة للمفضلة</button>
+        <div id="addToFavoritesResult" class="result"></div>
+    </div>
+
+    <div class="test-section">
+        <h3>3. اختبار إزالة من المفضلة</h3>
+        <input type="text" id="removeDoctorId" placeholder="معرف الطبيب" value="">
+        <button onclick="testRemoveFromFavorites()">إزالة من المفضلة</button>
+        <div id="removeFromFavoritesResult" class="result"></div>
+    </div>
+
+    <div class="test-section">
+        <h3>4. اختبار التحقق من المفضلة</h3>
+        <input type="text" id="checkDoctorId" placeholder="معرف الطبيب" value="">
+        <button onclick="testIsFavorite()">التحقق من المفضلة</button>
+        <div id="isFavoriteResult" class="result"></div>
+    </div>
+
+    <div class="test-section">
+        <h3>5. اختبار عدد المفضلة</h3>
+        <button onclick="testGetFavoritesCount()">عدد المفضلة</button>
+        <div id="getFavoritesCountResult" class="result"></div>
+    </div>
+
+    <script>
+        const API_BASE_URL = 'http://localhost:5273/api';
+        
+        // الحصول على التوكن من localStorage
+        function getToken() {
+            return localStorage.getItem('token');
+        }
+
+        // دالة مساعدة للطلبات
+        async function makeRequest(url, options = {}) {
+            const token = getToken();
+            const headers = {
+                'Accept': 'application/json',
+                'Content-Type': 'application/json',
+                ...options.headers
+            };
+
+            if (token) {
+                headers['Authorization'] = `Bearer ${token}`;
+            }
+
+            const response = await fetch(url, {
+                ...options,
+                headers
+            });
+
+            const text = await response.text();
+            let data;
+            try {
+                data = JSON.parse(text);
+            } catch {
+                data = text;
+            }
+
+            return {
+                ok: response.ok,
+                status: response.status,
+                data
+            };
+        }
+
+        // اختبار جلب المفضلة
+        async function testGetFavorites() {
+            const resultDiv = document.getElementById('getFavoritesResult');
+            resultDiv.textContent = 'جاري الاختبار...';
+            resultDiv.className = 'result';
+
+            // الحصول على معرف المريض من localStorage
+            const user = JSON.parse(localStorage.getItem('user') || '{}');
+            const patientId = user.id;
+
+            if (!patientId) {
+                resultDiv.textContent = '❌ يرجى تسجيل الدخول أولاً';
+                resultDiv.className = 'result error';
+                return;
+            }
+
+            try {
+                const response = await makeRequest(`${API_BASE_URL}/Favorite/GetUserFavorites/${patientId}`);
+                
+                if (response.ok) {
+                    resultDiv.textContent = `✅ نجح الاختبار!\n\nالبيانات:\n${JSON.stringify(response.data, null, 2)}`;
+                    resultDiv.className = 'result success';
+                } else {
+                    resultDiv.textContent = `❌ فشل الاختبار!\n\nالحالة: ${response.status}\n\nالخطأ:\n${JSON.stringify(response.data, null, 2)}`;
+                    resultDiv.className = 'result error';
+                }
+            } catch (error) {
+                resultDiv.textContent = `❌ خطأ في الاتصال!\n\n${error.message}`;
+                resultDiv.className = 'result error';
+            }
+        }
+
+        // اختبار إضافة للمفضلة
+        async function testAddToFavorites() {
+            const doctorId = document.getElementById('doctorId').value;
+            const resultDiv = document.getElementById('addToFavoritesResult');
+            
+            if (!doctorId) {
+                resultDiv.textContent = '❌ يرجى إدخال معرف الطبيب';
+                resultDiv.className = 'result error';
+                return;
+            }
+
+            // الحصول على معرف المريض من localStorage
+            const user = JSON.parse(localStorage.getItem('user') || '{}');
+            const patientId = user.id;
+
+            if (!patientId) {
+                resultDiv.textContent = '❌ يرجى تسجيل الدخول أولاً';
+                resultDiv.className = 'result error';
+                return;
+            }
+
+            resultDiv.textContent = 'جاري الاختبار...';
+            resultDiv.className = 'result';
+
+            try {
+                const response = await makeRequest(`${API_BASE_URL}/Favorite/AddToFavorites`, {
+                    method: 'POST',
+                    body: JSON.stringify({ doctorId, patientId })
+                });
+                
+                if (response.ok) {
+                    resultDiv.textContent = `✅ نجح الاختبار!\n\nالبيانات:\n${JSON.stringify(response.data, null, 2)}`;
+                    resultDiv.className = 'result success';
+                } else {
+                    resultDiv.textContent = `❌ فشل الاختبار!\n\nالحالة: ${response.status}\n\nالخطأ:\n${JSON.stringify(response.data, null, 2)}`;
+                    resultDiv.className = 'result error';
+                }
+            } catch (error) {
+                resultDiv.textContent = `❌ خطأ في الاتصال!\n\n${error.message}`;
+                resultDiv.className = 'result error';
+            }
+        }
+
+        // اختبار إزالة من المفضلة
+        async function testRemoveFromFavorites() {
+            const doctorId = document.getElementById('removeDoctorId').value;
+            const resultDiv = document.getElementById('removeFromFavoritesResult');
+            
+            if (!doctorId) {
+                resultDiv.textContent = '❌ يرجى إدخال معرف الطبيب';
+                resultDiv.className = 'result error';
+                return;
+            }
+
+            // الحصول على معرف المريض من localStorage
+            const user = JSON.parse(localStorage.getItem('user') || '{}');
+            const patientId = user.id;
+
+            if (!patientId) {
+                resultDiv.textContent = '❌ يرجى تسجيل الدخول أولاً';
+                resultDiv.className = 'result error';
+                return;
+            }
+
+            resultDiv.textContent = 'جاري الاختبار...';
+            resultDiv.className = 'result';
+
+            try {
+                const response = await makeRequest(`${API_BASE_URL}/Favorite/RemoveFromFavorites/${patientId}/${doctorId}`, {
+                    method: 'DELETE'
+                });
+                
+                if (response.ok) {
+                    resultDiv.textContent = `✅ نجح الاختبار!\n\nالبيانات:\n${JSON.stringify(response.data, null, 2)}`;
+                    resultDiv.className = 'result success';
+                } else {
+                    resultDiv.textContent = `❌ فشل الاختبار!\n\nالحالة: ${response.status}\n\nالخطأ:\n${JSON.stringify(response.data, null, 2)}`;
+                    resultDiv.className = 'result error';
+                }
+            } catch (error) {
+                resultDiv.textContent = `❌ خطأ في الاتصال!\n\n${error.message}`;
+                resultDiv.className = 'result error';
+            }
+        }
+
+        // اختبار التحقق من المفضلة
+        async function testIsFavorite() {
+            const doctorId = document.getElementById('checkDoctorId').value;
+            const resultDiv = document.getElementById('isFavoriteResult');
+            
+            if (!doctorId) {
+                resultDiv.textContent = '❌ يرجى إدخال معرف الطبيب';
+                resultDiv.className = 'result error';
+                return;
+            }
+
+            // الحصول على معرف المريض من localStorage
+            const user = JSON.parse(localStorage.getItem('user') || '{}');
+            const patientId = user.id;
+
+            if (!patientId) {
+                resultDiv.textContent = '❌ يرجى تسجيل الدخول أولاً';
+                resultDiv.className = 'result error';
+                return;
+            }
+
+            resultDiv.textContent = 'جاري الاختبار...';
+            resultDiv.className = 'result';
+
+            try {
+                const response = await makeRequest(`${API_BASE_URL}/Favorite/IsFavorite/${patientId}/${doctorId}`);
+                
+                if (response.ok) {
+                    resultDiv.textContent = `✅ نجح الاختبار!\n\nالبيانات:\n${JSON.stringify(response.data, null, 2)}`;
+                    resultDiv.className = 'result success';
+                } else {
+                    resultDiv.textContent = `❌ فشل الاختبار!\n\nالحالة: ${response.status}\n\nالخطأ:\n${JSON.stringify(response.data, null, 2)}`;
+                    resultDiv.className = 'result error';
+                }
+            } catch (error) {
+                resultDiv.textContent = `❌ خطأ في الاتصال!\n\n${error.message}`;
+                resultDiv.className = 'result error';
+            }
+        }
+
+        // اختبار عدد المفضلة
+        async function testGetFavoritesCount() {
+            const resultDiv = document.getElementById('getFavoritesCountResult');
+            resultDiv.textContent = 'جاري الاختبار...';
+            resultDiv.className = 'result';
+
+            try {
+                const response = await makeRequest(`${API_BASE_URL}/Favorite/GetFavoritesCount`);
+                
+                if (response.ok) {
+                    resultDiv.textContent = `✅ نجح الاختبار!\n\nالبيانات:\n${JSON.stringify(response.data, null, 2)}`;
+                    resultDiv.className = 'result success';
+                } else {
+                    resultDiv.textContent = `❌ فشل الاختبار!\n\nالحالة: ${response.status}\n\nالخطأ:\n${JSON.stringify(response.data, null, 2)}`;
+                    resultDiv.className = 'result error';
+                }
+            } catch (error) {
+                resultDiv.textContent = `❌ خطأ في الاتصال!\n\n${error.message}`;
+                resultDiv.className = 'result error';
+            }
+        }
+
+        // عرض التوكن الحالي
+        window.onload = function() {
+            const token = getToken();
+            if (token) {
+                console.log('Token found:', token.substring(0, 50) + '...');
+            } else {
+                console.log('No token found');
+            }
+        };
+    </script>
+</body>
+</html> 

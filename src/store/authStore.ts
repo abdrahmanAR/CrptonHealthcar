@@ -59,6 +59,9 @@ export const useAuthStore = create<AuthState>((set) => ({
 
       // حفظ التوكن وبيانات المستخدم
       if (result.token && result.user) {
+        console.log('Login response from backend:', result);
+        console.log('User object:', result.user);
+        console.log('User ID:', result.user.id);
         localStorage.setItem('token', result.token);
         localStorage.setItem('user', JSON.stringify(result.user));
         set({ isAuthenticated: true, token: result.token, user: result.user });

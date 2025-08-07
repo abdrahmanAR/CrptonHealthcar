@@ -10,6 +10,14 @@ class ApiService {
     const { auth = true, json = false } = opts;
     const token = localStorage.getItem('token');
 
+    // TODO: Remove console.log statements in production
+    console.log('apiService: getHeaders called with auth =', auth);
+    console.log('apiService: token exists =', !!token);
+    if (token) {
+      console.log('apiService: token length =', token.length);
+      console.log('apiService: token starts with =', token.substring(0, 20) + '...');
+    }
+
     const headers: Record<string, string> = {
       Accept: 'application/json', // اطلب JSON دائماً
     };
@@ -20,19 +28,55 @@ class ApiService {
 
     if (auth && token) {
       headers['Authorization'] = `Bearer ${token}`;
+      console.log('apiService: Authorization header added');
+    } else if (auth && !token) {
+      console.warn('apiService: Auth required but no token found');
     }
 
+    console.log('apiService: final headers =', headers);
     return headers;
   }
 
   private async handleResponse<T>(response: Response): Promise<T> {
+    // TODO: Remove console.log statements in production
+    console.log('apiService: handleResponse called with status =', response.status);
+    
     if (!response.ok) {
       // قد تكون الاستجابة ليست JSON (500 غالباً)
       const text = await response.text().catch(() => '');
       console.error(`API Error: ${response.status} - ${text}`);
+      console.error(`API Error URL: ${response.url}`);
+      console.error(`API Error Headers:`, Object.fromEntries(response.headers.entries()));
       throw new Error(text || `HTTP error! status: ${response.status}`);
     }
-    return response.json();
+    
+    // Log response headers for debugging
+    console.log('apiService: response headers =', Object.fromEntries(response.headers.entries()));
+    
+    try {
+      // First try to get the response as text to see what we're getting
+      const responseText = await response.text();
+      console.log('apiService: response text =', responseText);
+      
+      if (!responseText) {
+        console.log('apiService: Empty response, returning empty object');
+        return {} as T;
+      }
+      
+      // Try to parse as JSON
+      const data = JSON.parse(responseText);
+      console.log('apiService: response data =', data);
+      console.log('API Response data:', data);
+      return data;
+    } catch (error) {
+      console.error('apiService: Error parsing JSON response:', error);
+      // If response is empty or not JSON, return empty object for void methods
+      if (response.status === 200) {
+        console.log('apiService: Returning empty object for successful void response');
+        return {} as T;
+      }
+      throw new Error('Invalid JSON response from server');
+    }
   }
 
   // ===== Appointments =====
@@ -244,13 +288,47 @@ class ApiService {
 
   // ===== Favorites =====
   async getUserFavorites(patientId: string): Promise<any[]> {
-    const response = await fetch(`${API_BASE_URL}/Favorite/GetUserFavorites/${patientId}`, {
-      headers: this.getHeaders({ auth: true, json: false }),
+    // TODO: Remove console.log statements in production
+    console.log('apiService: getUserFavorites called with patientId =', patientId);
+    console.log('apiService: API_BASE_URL =', API_BASE_URL);
+    
+    if (!patientId) {
+      console.error('apiService: No patientId provided');
+      throw new Error('Patient ID is required');
+    }
+    
+    const token = localStorage.getItem('token');
+    if (!token) {
+      console.error('apiService: No token found');
+      throw new Error('Authentication token is required');
+    }
+    
+    const headers = this.getHeaders({ auth: true, json: false });
+    console.log('apiService: headers =', headers);
+    
+    const url = `${API_BASE_URL}/Favorite/GetUserFavorites/${patientId}`;
+    console.log('apiService: request URL =', url);
+    
+    const response = await fetch(url, {
+      headers,
     });
+    
+    console.log('apiService: response status =', response.status);
+    console.log('apiService: response ok =', response.ok);
+    
     return this.handleResponse<any[]>(response);
   }
 
   async addToFavorites(doctorId: string, patientId: string): Promise<any> {
+    if (!patientId || !doctorId) {
+      throw new Error('Patient ID and Doctor ID are required');
+    }
+    
+    const token = localStorage.getItem('token');
+    if (!token) {
+      throw new Error('Authentication token is required');
+    }
+    
     const response = await fetch(`${API_BASE_URL}/Favorite/AddToFavorites`, {
       method: 'POST',
       headers: this.getHeaders({ auth: true, json: true }),
@@ -260,6 +338,15 @@ class ApiService {
   }
 
   async removeFromFavorites(doctorId: string, patientId: string): Promise<any> {
+    if (!patientId || !doctorId) {
+      throw new Error('Patient ID and Doctor ID are required');
+    }
+    
+    const token = localStorage.getItem('token');
+    if (!token) {
+      throw new Error('Authentication token is required');
+    }
+    
     const response = await fetch(`${API_BASE_URL}/Favorite/RemoveFromFavorites/${patientId}/${doctorId}`, {
       method: 'DELETE',
       headers: this.getHeaders({ auth: true, json: false }),
@@ -268,6 +355,15 @@ class ApiService {
   }
 
   async isFavorite(doctorId: string, patientId: string): Promise<{ isFavorite: boolean }> {
+    if (!patientId || !doctorId) {
+      throw new Error('Patient ID and Doctor ID are required');
+    }
+    
+    const token = localStorage.getItem('token');
+    if (!token) {
+      throw new Error('Authentication token is required');
+    }
+    
     const response = await fetch(`${API_BASE_URL}/Favorite/IsFavorite/${patientId}/${doctorId}`, {
       headers: this.getHeaders({ auth: true, json: false }),
     });
@@ -275,10 +371,142 @@ class ApiService {
   }
 
   async getFavoritesCount(patientId: string): Promise<{ count: number }> {
+    if (!patientId) {
+      throw new Error('Patient ID is required');
+    }
+    
+    const token = localStorage.getItem('token');
+    if (!token) {
+      throw new Error('Authentication token is required');
+    }
+    
     const response = await fetch(`${API_BASE_URL}/Favorite/GetFavoritesCount/${patientId}`, {
       headers: this.getHeaders({ auth: true, json: false }),
     });
     return this.handleResponse<{ count: number }>(response);
+  }
+
+  // ===== Messages =====
+  async getUserChats(userId: string): Promise<any[]> {
+    if (!userId) {
+      throw new Error('User ID is required');
+    }
+    
+    const url = `${API_BASE_URL}/Message/GetUserChats/${userId}`;
+    console.log('API Call - getUserChats URL:', url);
+    
+    const response = await fetch(url, {
+      headers: this.getHeaders({ auth: true, json: false }),
+    });
+    return this.handleResponse<any[]>(response);
+  }
+
+  async getChatMessages(patientId: string, doctorId: string): Promise<any[]> {
+    if (!patientId || !doctorId) {
+      throw new Error('Patient ID and Doctor ID are required');
+    }
+    console.log('patientId', patientId);
+    console.log('doctorId', doctorId);
+    
+    const url = `${API_BASE_URL}/Message/GetChatMessages/${patientId}/${doctorId}`;
+    console.log('API Call - getChatMessages URL:', url);
+    console.log('API Call - patientId length:', patientId.length);
+    console.log('API Call - doctorId length:', doctorId.length);
+    
+    const response = await fetch(url, {
+      headers: this.getHeaders({ auth: true, json: false }),
+    });
+    return this.handleResponse<any[]>(response);
+  }
+
+  async sendMessage(messageData: {
+    patientId: string;
+    doctorId: string;
+    text: string;
+    type?: 'text' | 'image' | 'file';
+    fileUrl?: string;
+    fileName?: string;
+  }): Promise<any> {
+    if (!messageData.patientId || !messageData.doctorId || !messageData.text) {
+      throw new Error('Patient ID, Doctor ID, and text are required');
+    }
+    
+    const requestBody = {
+      patientId: messageData.patientId,
+      doctorId: messageData.doctorId,
+      text: messageData.text,
+      type: messageData.type === 'image' ? 2 : messageData.type === 'file' ? 3 : 1, // Convert to enum values
+      fileUrl: messageData.fileUrl,
+      fileName: messageData.fileName
+    };
+    
+    console.log('SendMessage - request body:', requestBody);
+    console.log('SendMessage - JSON stringified:', JSON.stringify(requestBody));
+    
+    const response = await fetch(`${API_BASE_URL}/Message/SendMessage`, {
+      method: 'POST',
+      headers: this.getHeaders({ auth: true, json: true }),
+      body: JSON.stringify(requestBody),
+    });
+    return this.handleResponse<any>(response);
+  }
+
+  async markAsRead(patientId: string, doctorId: string): Promise<void> {
+    if (!patientId || !doctorId) {
+      throw new Error('Patient ID and Doctor ID are required');
+    }
+    console.log('patientId', patientId);
+    console.log('doctorId', doctorId);
+    
+    const url = `${API_BASE_URL}/Message/MarkAsRead/${patientId}/${doctorId}`;
+    console.log('API Call - markAsRead URL:', url);
+    console.log('API Call - markAsRead patientId length:', patientId.length);
+    console.log('API Call - markAsRead doctorId length:', doctorId.length);
+    
+    const response = await fetch(url, {
+      method: 'PUT',
+      headers: this.getHeaders({ auth: true, json: false }),
+    });
+    return this.handleResponse<void>(response);
+  }
+
+  async updateMessageStatus(messageId: string, status: 'sent' | 'delivered' | 'read'): Promise<void> {
+    if (!messageId) {
+      throw new Error('Message ID is required');
+    }
+    
+    const response = await fetch(`${API_BASE_URL}/Message/UpdateMessageStatus`, {
+      method: 'PUT',
+      headers: this.getHeaders({ auth: true, json: true }),
+      body: JSON.stringify({
+        messageId: messageId,
+        status: status === 'sent' ? 1 : status === 'delivered' ? 2 : 3 // Convert to enum values
+      }),
+    });
+    return this.handleResponse<void>(response);
+  }
+
+  async deleteMessage(messageId: string): Promise<void> {
+    if (!messageId) {
+      throw new Error('Message ID is required');
+    }
+    
+    const response = await fetch(`${API_BASE_URL}/Message/DeleteMessage/${messageId}`, {
+      method: 'DELETE',
+      headers: this.getHeaders({ auth: true, json: false }),
+    });
+    return this.handleResponse<void>(response);
+  }
+
+  async getUnreadCount(userId: string): Promise<number> {
+    if (!userId) {
+      throw new Error('User ID is required');
+    }
+    
+    const response = await fetch(`${API_BASE_URL}/Message/GetUnreadCount/${userId}`, {
+      headers: this.getHeaders({ auth: true, json: false }),
+    });
+    return this.handleResponse<number>(response);
   }
 }
 

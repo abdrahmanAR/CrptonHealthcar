@@ -29,6 +29,7 @@ import {
 } from '@mui/material';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useDoctorStore } from '../../store/doctorStore';
+import { useAuthStore } from '../../store/authStore';
 import { 
   ArrowLeft,
   Heart,
@@ -88,6 +89,7 @@ interface Review {
 export const DoctorProfile: React.FC = () => {
   const navigate = useNavigate();
   const { id } = useParams();
+  const { user } = useAuthStore();
   const { getDoctorById, toggleFavorite } = useDoctorStore();
   const [activeTab, setActiveTab] = useState(0);
   const [showBookingDialog, setShowBookingDialog] = useState(false);
@@ -493,7 +495,15 @@ export const DoctorProfile: React.FC = () => {
                 <Button
                   variant="contained"
                   startIcon={<MessageCircle size={18} />}
-                  onClick={() => setShowMessageDialog(true)}
+                  onClick={() => {
+                    if (user?.id) {
+                      const chatId = `${user.id}-${doctor.id}`;
+                      navigate('/chat', { state: { selectedChat: chatId } });
+                    } else {
+                      // Show login required message
+                      alert('Please login first to start a conversation');
+                    }
+                  }}
                   sx={{
                     backgroundColor: '#3B82F6',
                     borderRadius: 2,

@@ -52,8 +52,40 @@ export const FavoritesScreen: React.FC = () => {
 
   // تحميل المفضلة عند فتح الصفحة
   useEffect(() => {
-    if (isAuthenticated && user?.id) {
+    // TODO: Remove console.log statements in production
+    console.log('FavoritesScreen: isAuthenticated =', isAuthenticated);
+    console.log('FavoritesScreen: user =', user);
+    console.log('FavoritesScreen: user?.id =', user?.id);
+    
+    // التحقق من وجود التوكن
+    const token = localStorage.getItem('token');
+    console.log('FavoritesScreen: token exists =', !!token);
+    
+    if (isAuthenticated && user?.id && token) {
+      console.log('FavoritesScreen: Calling fetchUserFavorites with user.id =', user.id);
       fetchUserFavorites(user.id);
+    } else {
+      console.log('FavoritesScreen: Not authenticated, no user ID, or no token');
+      // إذا لم يكن المستخدم مسجل دخول، اعرض رسالة مناسبة
+      if (!isAuthenticated) {
+        setSnackbar({
+          open: true,
+          message: 'يرجى تسجيل الدخول لعرض المفضلة',
+          severity: 'error'
+        });
+      } else if (!user?.id) {
+        setSnackbar({
+          open: true,
+          message: 'خطأ في بيانات المستخدم، يرجى إعادة تسجيل الدخول',
+          severity: 'error'
+        });
+      } else if (!token) {
+        setSnackbar({
+          open: true,
+          message: 'خطأ في التوكن، يرجى إعادة تسجيل الدخول',
+          severity: 'error'
+        });
+      }
     }
   }, [isAuthenticated, user, fetchUserFavorites]);
 
@@ -61,12 +93,18 @@ export const FavoritesScreen: React.FC = () => {
     const handleRemoveFavorite = async (e: React.MouseEvent) => {
       e.stopPropagation();
       try {
-        if (user?.id) {
+        if (user?.id && localStorage.getItem('token')) {
           await removeFromFavorites(doctor.id, user.id);
           setSnackbar({
             open: true,
             message: 'تم إزالة الطبيب من المفضلة بنجاح',
             severity: 'success'
+          });
+        } else {
+          setSnackbar({
+            open: true,
+            message: 'خطأ في بيانات المستخدم، يرجى إعادة تسجيل الدخول',
+            severity: 'error'
           });
         }
       } catch (error) {
@@ -243,6 +281,75 @@ export const FavoritesScreen: React.FC = () => {
           </Alert>
         )}
 
+        {/* Not Authenticated State */}
+        {!isAuthenticated && (
+          <Card sx={{ textAlign: 'center', py: 6, borderRadius: 4 }}>
+            <Typography variant="h6" color="text.secondary" mt={2} mb={1}>
+              يرجى تسجيل الدخول
+            </Typography>
+            <Typography variant="body2" color="text.secondary" mb={3}>
+              يجب تسجيل الدخول لعرض المفضلة
+            </Typography>
+            <Button 
+              variant="contained" 
+              onClick={() => navigate('/login')}
+              sx={{ 
+                borderRadius: 2,
+                backgroundColor: '#EF4444',
+                '&:hover': { backgroundColor: '#DC2626' }
+              }}
+            >
+              تسجيل الدخول
+            </Button>
+          </Card>
+        )}
+
+        {/* No User ID State */}
+        {isAuthenticated && !user?.id && (
+          <Card sx={{ textAlign: 'center', py: 6, borderRadius: 4 }}>
+            <Typography variant="h6" color="text.secondary" mt={2} mb={1}>
+              خطأ في بيانات المستخدم
+            </Typography>
+            <Typography variant="body2" color="text.secondary" mb={3}>
+              يرجى إعادة تسجيل الدخول
+            </Typography>
+            <Button 
+              variant="contained" 
+              onClick={() => navigate('/login')}
+              sx={{ 
+                borderRadius: 2,
+                backgroundColor: '#EF4444',
+                '&:hover': { backgroundColor: '#DC2626' }
+              }}
+            >
+              إعادة تسجيل الدخول
+            </Button>
+          </Card>
+        )}
+
+        {/* No Token State */}
+        {isAuthenticated && user?.id && !localStorage.getItem('token') && (
+          <Card sx={{ textAlign: 'center', py: 6, borderRadius: 4 }}>
+            <Typography variant="h6" color="text.secondary" mt={2} mb={1}>
+              خطأ في التوكن
+            </Typography>
+            <Typography variant="body2" color="text.secondary" mb={3}>
+              يرجى إعادة تسجيل الدخول
+            </Typography>
+            <Button 
+              variant="contained" 
+              onClick={() => navigate('/login')}
+              sx={{ 
+                borderRadius: 2,
+                backgroundColor: '#EF4444',
+                '&:hover': { backgroundColor: '#DC2626' }
+              }}
+            >
+              إعادة تسجيل الدخول
+            </Button>
+          </Card>
+        )}
+
         {/* Loading State */}
         {isLoading && (
           <Box textAlign="center" py={4}>
@@ -252,11 +359,11 @@ export const FavoritesScreen: React.FC = () => {
 
         {/* Doctors List */}
         <Box>
-          {!isLoading && favorites.length > 0 ? (
+          {!isLoading && isAuthenticated && user?.id && localStorage.getItem('token') && favorites.length > 0 ? (
             favorites.map((doctor: any) => (
               <DoctorCard key={doctor.id} doctor={doctor} />
             ))
-          ) : !isLoading && (
+          ) : !isLoading && isAuthenticated && user?.id && localStorage.getItem('token') && (
             <Card sx={{ textAlign: 'center', py: 6, borderRadius: 4 }}>
               <Heart size={48} color="#9CA3AF" />
               <Typography variant="h6" color="text.secondary" mt={2} mb={1}>

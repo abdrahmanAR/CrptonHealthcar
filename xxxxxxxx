@@ -1,0 +1,104 @@
+-- Sample data for UserCertification table
+-- User ID: 63a4173a-84e5-4ecc-8201-f7078ffa8139
+
+INSERT INTO "UserCertifications" ("Id", "UserId", "Name", "Authority", "Year") VALUES
+-- Medical Board Certifications
+('a1b2c3d4-e5f6-7890-abcd-ef1234567890', '63a4173a-84e5-4ecc-8201-f7078ffa8139', 'American Board of Internal Medicine', 'American Board of Medical Specialties', 2020),
+('b2c3d4e5-f6g7-8901-bcde-f23456789012', '63a4173a-84e5-4ecc-8201-f7078ffa8139', 'Cardiology Subspecialty Certification', 'American Board of Internal Medicine', 2021),
+('c3d4e5f6-g7h8-9012-cdef-345678901234', '63a4173a-84e5-4ecc-8201-f7078ffa8139', 'Advanced Cardiovascular Life Support (ACLS)', 'American Heart Association', 2023),
+('d4e5f6g7-h8i9-0123-defg-456789012345', '63a4173a-84e5-4ecc-8201-f7078ffa8139', 'Basic Life Support (BLS)', 'American Heart Association', 2023),
+
+-- International Certifications
+('e5f6g7h8-i9j0-1234-efgh-567890123456', '63a4173a-84e5-4ecc-8201-f7078ffa8139', 'European Society of Cardiology Certification', 'European Society of Cardiology', 2022),
+('f6g7h8i9-j0k1-2345-fghi-678901234567', '63a4173a-84e5-4ecc-8201-f7078ffa8139', 'International Board of Heart Failure', 'Heart Failure Society of America', 2021),
+
+-- Specialized Medical Training
+('g7h8i9j0-k1l2-3456-ghij-789012345678', '63a4173a-84e5-4ecc-8201-f7078ffa8139', 'Interventional Cardiology Fellowship', 'Johns Hopkins University', 2019),
+('h8i9j0k1-l2m3-4567-hijk-890123456789', '63a4173a-84e5-4ecc-8201-f7078ffa8139', 'Echocardiography Certification', 'National Board of Echocardiography', 2020),
+('i9j0k1l2-m3n4-5678-ijkl-901234567890', '63a4173a-84e5-4ecc-8201-f7078ffa8139', 'Nuclear Cardiology Certification', 'American Society of Nuclear Cardiology', 2021),
+
+-- Continuing Medical Education
+('j0k1l2m3-n4o5-6789-jklm-012345678901', '63a4173a-84e5-4ecc-8201-f7078ffa8139', 'Advanced Cardiac Imaging', 'American College of Cardiology', 2023),
+('k1l2m3n4-o5p6-7890-klmn-123456789012', '63a4173a-84e5-4ecc-8201-f7078ffa8139', 'Preventive Cardiology', 'American Heart Association', 2022),
+('l2m3n4o5-p6q7-8901-lmno-234567890123', '63a4173a-84e5-4ecc-8201-f7078ffa8139', 'Cardiac Rehabilitation', 'American Association of Cardiovascular and Pulmonary Rehabilitation', 2021),
+
+-- Research and Academic
+('m3n4o5p6-q7r8-9012-mnop-345678901234', '63a4173a-84e5-4ecc-8201-f7078ffa8139', 'Clinical Research Methodology', 'Harvard Medical School', 2018),
+('n4o5p6q7-r8s9-0123-nopq-456789012345', '63a4173a-84e5-4ecc-8201-f7078ffa8139', 'Medical Education Leadership', 'Stanford University', 2020),
+
+-- Emergency Medicine
+('o5p6q7r8-s9t0-1234-opqr-567890123456', '63a4173a-84e5-4ecc-8201-f7078ffa8139', 'Advanced Trauma Life Support (ATLS)', 'American College of Surgeons', 2022),
+('p6q7r8s9-t0u1-2345-pqrs-678901234567', '63a4173a-84e5-4ecc-8201-f7078ffa8139', 'Pediatric Advanced Life Support (PALS)', 'American Heart Association', 2023),
+
+-- Quality and Safety
+('q7r8s9t0-u1v2-3456-qrst-789012345678', '63a4173a-84e5-4ecc-8201-f7078ffa8139', 'Healthcare Quality Improvement', 'Institute for Healthcare Improvement', 2021),
+('r8s9t0u1-v2w3-4567-rstu-890123456789', '63a4173a-84e5-4ecc-8201-f7078ffa8139', 'Patient Safety Leadership', 'National Patient Safety Foundation', 2022),
+
+-- Technology and Innovation
+('s9t0u1v2-w3x4-5678-stuv-901234567890', '63a4173a-84e5-4ecc-8201-f7078ffa8139', 'Digital Health Innovation', 'Digital Medicine Society', 2023),
+('t0u1v2w3-x4y5-6789-tuvw-012345678901', '63a4173a-84e5-4ecc-8201-f7078ffa8139', 'Telemedicine Certification', 'American Telemedicine Association', 2022),
+
+-- Specialized Procedures
+('u1v2w3x4-y5z6-7890-uvwx-123456789012', '63a4173a-84e5-4ecc-8201-f7078ffa8139', 'Transcatheter Aortic Valve Replacement', 'Society for Cardiovascular Angiography and Interventions', 2021),
+('v2w3x4y5-z6a7-8901-vwxy-234567890123', '63a4173a-84e5-4ecc-8201-f7078ffa8139', 'Left Atrial Appendage Closure', 'Heart Rhythm Society', 2022),
+('w3x4y5z6-a7b8-9012-wxyz-345678901234', '63a4173a-84e5-4ecc-8201-f7078ffa8139', 'Cardiac MRI Interpretation', 'Society for Cardiovascular Magnetic Resonance', 2020),
+
+-- Leadership and Management
+('x4y5z6a7-b8c9-0123-xyza-456789012345', '63a4173a-84e5-4ecc-8201-f7078ffa8139', 'Medical Leadership Program', 'American Medical Association', 2021),
+('y5z6a7b8-c9d0-1234-yzab-567890123456', '63a4173a-84e5-4ecc-8201-f7078ffa8139', 'Healthcare Administration', 'American College of Healthcare Executives', 2020),
+
+-- International Medical Practice
+('z6a7b8c9-d0e1-2345-zabc-678901234567', '63a4173a-84e5-4ecc-8201-f7078ffa8139', 'Medical License - United Kingdom', 'General Medical Council', 2019),
+('a7b8c9d0-e1f2-3456-abcd-789012345678', '63a4173a-84e5-4ecc-8201-f7078ffa8139', 'Medical License - Canada', 'Medical Council of Canada', 2018),
+('b8c9d0e1-f2g3-4567-bcde-890123456789', '63a4173a-84e5-4ecc-8201-f7078ffa8139', 'Medical License - Australia', 'Medical Board of Australia', 2020);
+-- Sample data for UserEducation table
+-- User ID: 63a4173a-84e5-4ecc-8201-f7078ffa8139
+
+INSERT INTO "UserEducations" ("Id", "UserId", "Title", "Institution", "YearFrom", "YearTo", "Description") VALUES
+-- Medical School
+('f1e2d3c4-b5a6-7890-fedc-ba0987654321', '63a4173a-84e5-4ecc-8201-f7078ffa8139', 'Doctor of Medicine (MD)', 'Harvard Medical School', 2010, 2014, 'Completed medical degree with honors. Specialized in internal medicine and cardiology. Graduated in top 10% of class with research focus on cardiovascular diseases.'),
+
+-- Residency
+('e2d3c4b5-a6f7-8901-edcb-a1098765432', '63a4173a-84e5-4ecc-8201-f7078ffa8139', 'Internal Medicine Residency', 'Johns Hopkins Hospital', 2014, 2017, 'Completed three-year residency in internal medicine. Served as chief resident in final year. Gained extensive experience in acute care, outpatient management, and medical education.'),
+
+-- Cardiology Fellowship
+('d3c4b5a6-f7e8-9012-dcba-b2109876543', '63a4173a-84e5-4ecc-8201-f7078ffa8139', 'Cardiology Fellowship', 'Mayo Clinic', 2017, 2020, 'Specialized training in cardiovascular medicine including interventional cardiology, echocardiography, and cardiac imaging. Completed research on novel cardiac biomarkers.'),
+
+-- Interventional Cardiology Fellowship
+('c4b5a6f7-e8d9-0123-cbab-c3210987654', '63a4173a-84e5-4ecc-8201-f7078ffa8139', 'Interventional Cardiology Fellowship', 'Cleveland Clinic', 2020, 2021, 'Advanced training in percutaneous coronary interventions, structural heart disease procedures, and complex cardiac catheterizations. Performed over 500 procedures.'),
+
+-- Undergraduate Degree
+('b5a6f7e8-d9c0-1234-baab-d4321098765', '63a4173a-84e5-4ecc-8201-f7078ffa8139', 'Bachelor of Science in Biology', 'Stanford University', 2006, 2010, 'Major in biology with minor in chemistry. Graduated magna cum laude. Conducted research in molecular biology and genetics. Member of Phi Beta Kappa honor society.'),
+
+-- Master's Degree
+('a6f7e8d9-c0b1-2345-abab-e5432109876', '63a4173a-84e5-4ecc-8201-f7078ffa8139', 'Master of Public Health (MPH)', 'Johns Hopkins Bloomberg School of Public Health', 2015, 2017, 'Specialized in epidemiology and biostatistics. Focused on cardiovascular disease prevention and population health. Completed thesis on "Cardiovascular Risk Factors in Urban Populations".'),
+
+-- Research Fellowship
+('f7e8d9c0-b1a2-3456-bbab-f6543210987', '63a4173a-84e5-4ecc-8201-f7078ffa8139', 'Clinical Research Fellowship', 'National Institutes of Health (NIH)', 2018, 2019, 'One-year research fellowship focusing on clinical trials in cardiovascular medicine. Worked on landmark studies in heart failure and acute coronary syndromes.'),
+
+-- International Medical Training
+('e8d9c0b1-a2f3-4567-cbab-g7654321098', '63a4173a-84e5-4ecc-8201-f7078ffa8139', 'International Cardiology Training', 'Royal Brompton Hospital, London', 2019, 2020, 'Six-month international rotation in advanced heart failure and transplant cardiology. Gained expertise in mechanical circulatory support devices and complex heart failure management.'),
+
+-- Advanced Imaging Training
+('d9c0b1a2-f3e4-5678-dbab-h8765432109', '63a4173a-84e5-4ecc-8201-f7078ffa8139', 'Advanced Cardiac Imaging Fellowship', 'Massachusetts General Hospital', 2021, 2022, 'Specialized training in cardiac MRI, CT angiography, and nuclear imaging. Certified in advanced imaging techniques for structural heart disease assessment.'),
+
+-- Leadership and Management
+('c0b1a2f3-e4d5-6789-ebab-i9876543210', '63a4173a-84e5-4ecc-8201-f7078ffa8139', 'Healthcare Leadership Program', 'Harvard Business School', 2022, 2023, 'Executive education program in healthcare management and leadership. Focused on healthcare innovation, quality improvement, and strategic planning for medical institutions.'),
+
+-- Continuing Medical Education
+('b1a2f3e4-d5c6-7890-fbab-j0987654321', '63a4173a-84e5-4ecc-8201-f7078ffa8139', 'Advanced Life Support Training', 'American Heart Association Training Center', 2023, 2023, 'Comprehensive training in advanced cardiovascular life support, pediatric advanced life support, and basic life support. Certified as instructor for medical professionals.'),
+
+-- Specialized Cardiac Procedures
+('a2f3e4d5-c6b7-8901-gbab-k1098765432', '63a4173a-84e5-4ecc-8201-f7078ffa8139', 'Structural Heart Disease Training', 'Edwards Lifesciences Institute', 2022, 2022, 'Intensive training in transcatheter aortic valve replacement (TAVR), mitral valve repair, and other structural heart interventions. Hands-on experience with latest technologies.'),
+
+-- Clinical Trial Management
+('f3e4d5c6-b7a8-9012-hbab-l2109876543', '63a4173a-84e5-4ecc-8201-f7078ffa8139', 'Clinical Trial Investigator Training', 'Food and Drug Administration (FDA)', 2021, 2021, 'Training in clinical trial design, regulatory compliance, and patient safety monitoring. Certified to serve as principal investigator in cardiovascular clinical trials.'),
+
+-- Medical Education
+('e4d5c6b7-a8f9-0123-ibab-m3210987654', '63a4173a-84e5-4ecc-8201-f7078ffa8139', 'Medical Education Leadership', 'Stanford Center for Continuing Medical Education', 2020, 2021, 'Advanced training in medical education methodology, curriculum development, and assessment strategies. Focused on innovative teaching methods in cardiology.'),
+
+-- Quality Improvement
+('d5c6b7a8-f9e0-1234-jbab-n4321098765', '63a4173a-84e5-4ecc-8201-f7078ffa8139', 'Healthcare Quality Improvement', 'Institute for Healthcare Improvement (IHI)', 2021, 2022, 'Comprehensive training in healthcare quality improvement methodologies, patient safety protocols, and performance measurement systems.'),
+
+-- Telemedicine and Digital Health
+('c6b7a8f9-e0d1-2345-kbab-o5432109876', '63a4173a-84e5-4ecc-8201-f7078ffa8139', 'Digital Health Innovation', 'MIT Sloan School of Management', 2023, 2023, 'Executive program in digital health technologies, telemedicine platforms, and healthcare innovation. Explored AI applications in cardiovascular diagnostics and treatment planning.');

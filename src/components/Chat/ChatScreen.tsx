@@ -10,7 +10,7 @@ import {
   AppBar,
   Toolbar,
   Card,
-  CardContent,
+  // CardContent,
   Chip,
   Badge,
   List,
@@ -25,6 +25,9 @@ import {
   Button,
   Alert,
   CircularProgress,
+  useTheme,
+  useMediaQuery,
+  Snackbar,
 } from '@mui/material';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
@@ -44,13 +47,15 @@ import {
   File,
   Check,
   CheckCheck,
+  Wifi,
+  WifiOff,
 } from 'lucide-react';
-
-
 
 export const ChatScreen: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const { user } = useAuthStore();
   const {
     contacts,
@@ -58,13 +63,29 @@ export const ChatScreen: React.FC = () => {
     selectedChat,
     loading,
     error,
+    connectionStatus,
+    typingUsers,
+    notifications,
     setSelectedChat,
     loadUserChats,
     loadChatMessages,
     sendMessage,
     markAsRead,
     clearError,
+    initializeSignalR,
+    disconnectSignalR,
+    sendTypingStatus,
+    removeNotification,
   } = useMessageStore();
+
+  // Redirect if user is not authenticated
+  if (!user?.id) {
+    return (
+      <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh' }}>
+        <CircularProgress />
+      </Box>
+    );
+  }
 
   // Handle selectedChat from navigation state
   useEffect(() => {
@@ -76,7 +97,20 @@ export const ChatScreen: React.FC = () => {
   
   const [message, setMessage] = useState('');
   const [showAttachments, setShowAttachments] = useState(false);
+  const [isTyping, setIsTyping] = useState(false);
+  const [typingTimeout, setTypingTimeout] = useState<NodeJS.Timeout | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  // Initialize SignalR connection
+  useEffect(() => {
+    if (user?.id) {
+      initializeSignalR();
+    }
+
+    return () => {
+      disconnectSignalR();
+    };
+  }, [user?.id, initializeSignalR, disconnectSignalR]);
 
   // Load user chats on component mount
   useEffect(() => {
@@ -88,39 +122,56 @@ export const ChatScreen: React.FC = () => {
   // Load chat messages when a chat is selected
   useEffect(() => {
     if (selectedChat && user?.id) {
-      // GUIDs contain 5 parts separated by '-': 8-4-4-4-12 format
       const parts = selectedChat.split('-');
-      console.log('SelectedChat parts:', parts);
-      console.log('SelectedChat parts length:', parts.length);
-      console.log('SelectedChat full:', selectedChat);
-      if (parts.length >= 10) { // 5 parts for patient + 5 parts for doctor = 10 total
-        // Full GUIDs: 8-4-4-4-12 format for each GUID
+      if (parts.length >= 10) {
         const patientId = parts.slice(0, 5).join('-');
         const doctorId = parts.slice(5, 10).join('-');
-        console.log('Loading chat with patientId:', patientId, 'doctorId:', doctorId);
-        console.log('PatientId length:', patientId.length);
-        console.log('DoctorId length:', doctorId.length);
         loadChatMessages(patientId, doctorId);
-        // Mark messages as read when chat is opened
         markAsRead(patientId, doctorId);
-      } else {
-        console.error('Invalid chat ID format:', selectedChat);
-        console.error('Parts:', parts);
       }
     }
   }, [selectedChat, user?.id, loadChatMessages, markAsRead]);
 
+  // Auto-scroll to bottom when new messages arrive
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages, selectedChat]);
+
+  // Handle typing status
+  useEffect(() => {
+    if (typingTimeout) {
+      clearTimeout(typingTimeout);
+    }
+
+    if (isTyping && selectedChat) {
+      sendTypingStatus(true);
+      const timeout = setTimeout(() => {
+        setIsTyping(false);
+        sendTypingStatus(false);
+      }, 3000);
+      setTypingTimeout(timeout);
+    }
+
+    return () => {
+      if (typingTimeout) {
+        clearTimeout(typingTimeout);
+      }
+    };
+  }, [isTyping, selectedChat, sendTypingStatus]);
+
   const selectedContact = contacts.find(c => {
-    if (!selectedChat) return false;
+    if (!selectedChat || !c?.id) return false;
     const parts = selectedChat.split('-');
-    if (parts.length >= 10) { // 5 parts for patient + 5 parts for doctor = 10 total
+    if (parts.length >= 10) {
       const patientId = parts.slice(0, 5).join('-');
       const doctorId = parts.slice(5, 10).join('-');
       return c.id === doctorId || c.id === patientId;
     }
     return false;
   });
+
   const chatMessages = selectedChat ? messages[selectedChat] || [] : [];
+  const isTypingInChat = selectedContact?.id && typingUsers.has(selectedContact.id);
 
   useEffect(() => {
     scrollToBottom();
@@ -130,14 +181,31 @@ export const ChatScreen: React.FC = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
-  const handleSendMessage = async () => {
+  const handleSendMessage = async (e?: React.FormEvent) => {
+    if (e) {
+      e.preventDefault(); // Prevent form submission
+    }
+    
     if (!message.trim() || !selectedChat) return;
 
+    const messageText = message.trim();
+    setMessage(''); // Clear input immediately for better UX
+    setIsTyping(false);
+    sendTypingStatus(false);
+
     try {
-      await sendMessage(message.trim());
-      setMessage('');
+      await sendMessage(messageText);
     } catch (error) {
       console.error('Failed to send message:', error);
+      // Don't re-throw the error to prevent page reload
+      // The error is already handled in the store
+    }
+  };
+
+  const handleMessageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setMessage(e.target.value);
+    if (!isTyping) {
+      setIsTyping(true);
     }
   };
 
@@ -149,21 +217,51 @@ export const ChatScreen: React.FC = () => {
     });
   };
 
+  const getConnectionStatusColor = () => {
+    switch (connectionStatus) {
+      case 'connected': return '#10B981';
+      case 'connecting': return '#F59E0B';
+      case 'reconnecting': return '#F59E0B';
+      case 'disconnected': return '#EF4444';
+      default: return '#6B7280';
+    }
+  };
+
+  const getConnectionStatusIcon = () => {
+    switch (connectionStatus) {
+      case 'connected': return <Wifi size={16} />;
+      case 'connecting': return <CircularProgress size={16} />;
+      case 'reconnecting': return <CircularProgress size={16} />;
+      case 'disconnected': return <WifiOff size={16} />;
+      default: return <WifiOff size={16} />;
+    }
+  };
+
   const MessageBubble = ({ message }: { message: Message }) => {
     const { user } = useAuthStore();
-    const isOwn = message.patientId === user?.id;
+    
+    // Check if message and user exist before accessing their properties
+    if (!message?.id || !user?.id) {
+      return null; // Don't render if message or user is not available
+    }
+    
+    const isOwn = (user.roleUser === 1)
+      ? message.patientId === user.id
+      : message.doctorId === user.id;
     
     return (
       <Box
         sx={{
           display: 'flex',
           justifyContent: isOwn ? 'flex-end' : 'flex-start',
-          mb: 1,
+          mb: 2,
+          px: isMobile ? 1 : 2,
         }}
       >
         <Box
           sx={{
-            maxWidth: '75%',
+            maxWidth: isMobile ? '85%' : '75%',
+            minWidth: '60px',
             backgroundColor: isOwn ? '#3B82F6' : 'white',
             color: isOwn ? 'white' : '#1F2937',
             borderRadius: 4,
@@ -171,6 +269,8 @@ export const ChatScreen: React.FC = () => {
             py: 1.5,
             boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
             position: 'relative',
+            wordBreak: 'break-word',
+            overflowWrap: 'break-word',
             '&::before': isOwn ? {
               content: '""',
               position: 'absolute',
@@ -194,7 +294,14 @@ export const ChatScreen: React.FC = () => {
             },
           }}
         >
-          <Typography variant="body2" sx={{ mb: 0.5 }}>
+          <Typography 
+            variant="body2" 
+            sx={{ 
+              mb: 0.5,
+              lineHeight: 1.4,
+              fontSize: isMobile ? '0.875rem' : '0.875rem',
+            }}
+          >
             {message.text}
           </Typography>
           
@@ -227,10 +334,17 @@ export const ChatScreen: React.FC = () => {
 
   const ContactItem = ({ contact }: { contact: ChatContact }) => {
     const { user } = useAuthStore();
-    // Create chatId with full GUIDs
-    const chatId = user?.id === contact.id 
-      ? `${contact.id}-${user.id}` 
-      : `${user?.id}-${contact.id}`;
+    
+    // Check if user and contact exist before accessing their properties
+    if (!user?.id || !contact?.id) {
+      return null; // Don't render if user or contact is not available
+    }
+    
+    // Ensure chatId is always patientId-doctorId order
+    const isCurrentUserPatient = user.roleUser === 1;
+    const chatId = isCurrentUserPatient 
+      ? `${user.id}-${contact.id}` 
+      : `${contact.id}-${user.id}`;
     
     const formatTime = (date: Date) => {
       const now = new Date();
@@ -251,6 +365,7 @@ export const ChatScreen: React.FC = () => {
         onClick={() => setSelectedChat(chatId)}
         sx={{ 
           py: 2,
+          px: isMobile ? 2 : 3,
           backgroundColor: selectedChat === chatId ? 'rgba(59, 130, 246, 0.08)' : 'transparent',
           '&:hover': { backgroundColor: 'rgba(59, 130, 246, 0.05)' },
           cursor: 'pointer',
@@ -276,35 +391,53 @@ export const ChatScreen: React.FC = () => {
               ) : null
             }
           >
-            <Avatar src={contact.avatar} sx={{ width: 56, height: 56 }} />
+            <Avatar src={contact.avatar} sx={{ width: isMobile ? 48 : 56, height: isMobile ? 48 : 56 }} />
           </Badge>
         </ListItemAvatar>
         
         <ListItemText
           primary={
             <Box display="flex" justifyContent="space-between" alignItems="center">
-              <Typography variant="subtitle1" fontWeight={600}>
+              <Typography 
+                variant="subtitle1" 
+                fontWeight={600}
+                sx={{ fontSize: isMobile ? '0.875rem' : '1rem' }}
+              >
                 {contact.name}
               </Typography>
-              <Typography variant="caption" color="text.secondary">
+              <Typography 
+                variant="caption" 
+                color="text.secondary"
+                sx={{ fontSize: isMobile ? '0.75rem' : '0.75rem' }}
+              >
                 {formatTime(contact.lastMessageTime)}
               </Typography>
             </Box>
           }
           secondary={
             <Box display="flex" justifyContent="space-between" alignItems="center" mt={0.5}>
-              <Typography 
-                variant="body2" 
-                color="text.secondary"
-                sx={{ 
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  whiteSpace: 'nowrap',
-                  maxWidth: '200px'
-                }}
-              >
-                {contact.lastMessage}
-              </Typography>
+              <Box display="flex" alignItems="center" gap={1} flex={1}>
+                <Typography 
+                  variant="body2" 
+                  color="text.secondary"
+                  sx={{ 
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap',
+                    maxWidth: isMobile ? '120px' : '150px',
+                    fontSize: isMobile ? '0.75rem' : '0.875rem',
+                  }}
+                >
+                  {contact.isTyping ? 'Typing...' : contact.lastMessage}
+                </Typography>
+                {contact.isTyping && (
+                  <Box sx={{ display: 'flex', gap: 0.5 }}>
+                    <Box sx={{ width: 4, height: 4, borderRadius: '50%', backgroundColor: '#6B7280', animation: 'pulse 1s infinite' }} />
+                    <Box sx={{ width: 4, height: 4, borderRadius: '50%', backgroundColor: '#6B7280', animation: 'pulse 1s infinite', animationDelay: '0.2s' }} />
+                    <Box sx={{ width: 4, height: 4, borderRadius: '50%', backgroundColor: '#6B7280', animation: 'pulse 1s infinite', animationDelay: '0.4s' }} />
+                  </Box>
+                )}
+              </Box>
               {contact.unreadCount > 0 && (
                 <Chip
                   label={contact.unreadCount}
@@ -331,7 +464,9 @@ export const ChatScreen: React.FC = () => {
       <Box sx={{ 
         background: 'linear-gradient(180deg, #E8F2FF 0%, #F8FAFF 50%, #FFFFFF 100%)',
         minHeight: '100vh',
-        pb: 10,
+        pb: isMobile ? 8 : 10,
+        display: 'flex',
+        flexDirection: 'column',
       }}>
         {/* Header */}
         <AppBar 
@@ -342,17 +477,38 @@ export const ChatScreen: React.FC = () => {
             color: '#3B82F6',
           }}
         >
-          <Toolbar sx={{ justifyContent: 'space-between', px: 2 }}>
+          <Toolbar sx={{ 
+            justifyContent: 'space-between', 
+            px: isMobile ? 1 : 2,
+            minHeight: isMobile ? '56px' : '64px',
+          }}>
             <IconButton 
               onClick={() => navigate('/home')}
               sx={{ color: '#3B82F6' }}
             >
-              <ArrowLeft size={24} />
+              <ArrowLeft size={isMobile ? 20 : 24} />
             </IconButton>
             
-            <Typography variant="h6" fontWeight={600} color="#3B82F6">
-              Messages
-            </Typography>
+            <Box display="flex" alignItems="center" gap={1}>
+              <Typography 
+                variant="h6" 
+                fontWeight={600} 
+                color="#3B82F6"
+                sx={{ fontSize: isMobile ? '1.125rem' : '1.25rem' }}
+              >
+                Messages
+              </Typography>
+              <Box 
+                sx={{ 
+                  display: 'flex', 
+                  alignItems: 'center', 
+                  color: getConnectionStatusColor(),
+                  gap: 0.5 
+                }}
+              >
+                {getConnectionStatusIcon()}
+              </Box>
+            </Box>
             
             <Box display="flex" gap={1}>
               <IconButton 
@@ -360,16 +516,24 @@ export const ChatScreen: React.FC = () => {
                 sx={{ color: '#3B82F6' }}
                 title="Start new chat"
               >
-                <Search size={24} />
+                <Search size={isMobile ? 20 : 24} />
               </IconButton>
               <IconButton sx={{ color: '#3B82F6' }}>
-                <MoreVertical size={24} />
+                <MoreVertical size={isMobile ? 20 : 24} />
               </IconButton>
             </Box>
           </Toolbar>
         </AppBar>
 
-        <Container maxWidth="sm" sx={{ pt: 2 }}>
+        <Container 
+          maxWidth="sm" 
+          sx={{ 
+            pt: 2,
+            flex: 1,
+            display: 'flex',
+            flexDirection: 'column',
+          }}
+        >
           {/* Error Alert */}
           {error && (
             <Alert 
@@ -388,9 +552,15 @@ export const ChatScreen: React.FC = () => {
             </Box>
           ) : (
             /* Chat List */
-            <Card sx={{ borderRadius: 4, boxShadow: '0 4px 20px rgba(0, 0, 0, 0.08)' }}>
+            <Card sx={{ 
+              borderRadius: 4, 
+              boxShadow: '0 4px 20px rgba(0, 0, 0, 0.08)',
+              flex: 1,
+              display: 'flex',
+              flexDirection: 'column',
+            }}>
               {contacts.length === 0 ? (
-                <Box p={4} textAlign="center">
+                <Box p={isMobile ? 3 : 4} textAlign="center" flex={1} display="flex" flexDirection="column" justifyContent="center">
                   <Typography variant="h6" color="text.secondary" gutterBottom>
                     No Messages Yet
                   </Typography>
@@ -399,11 +569,11 @@ export const ChatScreen: React.FC = () => {
                   </Typography>
                 </Box>
               ) : (
-                <List sx={{ p: 0 }}>
-                  {contacts.map((contact, index) => (
+                <List sx={{ p: 0, flex: 1 }}>
+                  {contacts.filter(contact => contact?.id).map((contact, index) => (
                     <React.Fragment key={contact.id}>
                       <ContactItem contact={contact} />
-                      {index < contacts.length - 1 && <Divider />}
+                      {index < contacts.filter(contact => contact?.id).length - 1 && <Divider />}
                     </React.Fragment>
                   ))}
                 </List>
@@ -411,6 +581,24 @@ export const ChatScreen: React.FC = () => {
             </Card>
           )}
         </Container>
+
+        {/* Notifications Snackbar */}
+        {notifications.length > 0 && notifications[0]?.id && (
+          <Snackbar
+            open={notifications.length > 0}
+            autoHideDuration={6000}
+            onClose={() => removeNotification(notifications[0].id)}
+            anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+          >
+            <Alert 
+              onClose={() => removeNotification(notifications[0].id)} 
+              severity="info"
+              sx={{ width: '100%' }}
+            >
+              {notifications[0].body}
+            </Alert>
+          </Snackbar>
+        )}
       </Box>
     );
   }
@@ -419,9 +607,10 @@ export const ChatScreen: React.FC = () => {
   return (
     <Box sx={{ 
       background: 'linear-gradient(180deg, #E8F2FF 0%, #F0F7FF 100%)',
-      minHeight: '100vh',
+      height: '100vh',
       display: 'flex',
       flexDirection: 'column',
+      overflow: 'hidden',
     }}>
       {/* Chat Header */}
       <AppBar 
@@ -431,46 +620,84 @@ export const ChatScreen: React.FC = () => {
           backgroundColor: 'white',
           color: '#3B82F6',
           borderBottom: '1px solid rgba(0, 0, 0, 0.08)',
+          flexShrink: 0,
         }}
       >
-        <Toolbar sx={{ px: 2 }}>
+        <Toolbar sx={{ 
+          px: isMobile ? 1 : 2,
+          minHeight: isMobile ? '56px' : '64px',
+        }}>
           <IconButton 
             onClick={() => setSelectedChat(null)}
             sx={{ color: '#3B82F6', mr: 1 }}
           >
-            <ArrowLeft size={24} />
+            <ArrowLeft size={isMobile ? 20 : 24} />
           </IconButton>
           
           <Avatar 
             src={selectedContact?.avatar} 
-            sx={{ width: 40, height: 40, mr: 2 }}
+            sx={{ width: isMobile ? 36 : 40, height: isMobile ? 36 : 40, mr: 2 }}
           />
           
-          <Box flex={1}>
-            <Typography variant="subtitle1" fontWeight={600} color="#1F2937">
+          <Box flex={1} sx={{ minWidth: 0 }}>
+            <Typography 
+              variant="subtitle1" 
+              fontWeight={600} 
+              color="#1F2937"
+              sx={{ 
+                fontSize: isMobile ? '0.875rem' : '1rem',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap',
+              }}
+            >
               {selectedContact?.name}
             </Typography>
             {selectedContact?.isDoctor && (
-              <Typography variant="caption" color="text.secondary">
+              <Typography 
+                variant="caption" 
+                color="text.secondary"
+                sx={{ 
+                  fontSize: isMobile ? '0.75rem' : '0.75rem',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
+                }}
+              >
                 {selectedContact.specialty}
               </Typography>
             )}
-            {selectedContact?.isOnline && (
-              <Typography variant="caption" color="#10B981" display="block">
-                Online
-              </Typography>
-            )}
+            <Box display="flex" alignItems="center" gap={1}>
+              {selectedContact?.isOnline && (
+                <Typography 
+                  variant="caption" 
+                  color="#10B981" 
+                  sx={{ fontSize: isMobile ? '0.75rem' : '0.75rem' }}
+                >
+                  Online
+                </Typography>
+              )}
+              {isTypingInChat && (
+                <Typography 
+                  variant="caption" 
+                  color="#6B7280"
+                  sx={{ fontSize: isMobile ? '0.75rem' : '0.75rem' }}
+                >
+                  • typing...
+                </Typography>
+              )}
+            </Box>
           </Box>
           
-          <Box display="flex" gap={1}>
+          <Box display="flex" gap={0.5}>
             <IconButton sx={{ color: '#3B82F6' }}>
-              <Phone size={20} />
+              <Phone size={isMobile ? 18 : 20} />
             </IconButton>
             <IconButton sx={{ color: '#3B82F6' }}>
-              <Video size={20} />
+              <Video size={isMobile ? 18 : 20} />
             </IconButton>
             <IconButton sx={{ color: '#3B82F6' }}>
-              <MoreVertical size={20} />
+              <MoreVertical size={isMobile ? 18 : 20} />
             </IconButton>
           </Box>
         </Toolbar>
@@ -481,9 +708,12 @@ export const ChatScreen: React.FC = () => {
         flex={1} 
         sx={{ 
           overflowY: 'auto',
-          px: 2,
+          overflowX: 'hidden',
+          px: isMobile ? 1 : 2,
           py: 2,
           backgroundImage: 'url("data:image/svg+xml,%3Csvg width="60" height="60" viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg"%3E%3Cg fill="none" fill-rule="evenodd"%3E%3Cg fill="%23f0f7ff" fill-opacity="0.3"%3E%3Ccircle cx="30" cy="30" r="2"/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")',
+          display: 'flex',
+          flexDirection: 'column',
         }}
       >
         {loading ? (
@@ -498,7 +728,7 @@ export const ChatScreen: React.FC = () => {
           </Box>
         ) : (
           <>
-            {chatMessages.map((msg) => (
+            {chatMessages.filter(msg => msg?.id).map((msg) => (
               <MessageBubble key={msg.id} message={msg} />
             ))}
             <div ref={messagesEndRef} />
@@ -511,7 +741,9 @@ export const ChatScreen: React.FC = () => {
         sx={{ 
           backgroundColor: 'white',
           borderTop: '1px solid rgba(0, 0, 0, 0.08)',
-          p: 2,
+          p: isMobile ? 1.5 : 2,
+          flexShrink: 0,
+          pb: isMobile ? 2.5 : 2,
         }}
       >
         {error && (
@@ -530,28 +762,32 @@ export const ChatScreen: React.FC = () => {
             sx={{ color: '#6B7280' }}
             disabled={loading}
           >
-            <Paperclip size={20} />
+            <Paperclip size={isMobile ? 18 : 20} />
           </IconButton>
           
           <TextField
             fullWidth
             placeholder="Type a message..."
             value={message}
-            onChange={(e) => setMessage(e.target.value)}
+            onChange={handleMessageChange}
             onKeyPress={(e) => e.key === 'Enter' && !loading && handleSendMessage()}
             disabled={loading}
+            multiline
+            maxRows={4}
             sx={{
               '& .MuiOutlinedInput-root': {
                 borderRadius: 6,
                 backgroundColor: '#F9FAFB',
                 '& fieldset': { border: 'none' },
+                minHeight: isMobile ? '40px' : '48px',
+                fontSize: isMobile ? '0.875rem' : '1rem',
               }
             }}
             InputProps={{
               endAdornment: (
                 <InputAdornment position="end">
                   <IconButton sx={{ color: '#6B7280' }} disabled={loading}>
-                    <Smile size={20} />
+                    <Smile size={isMobile ? 18 : 20} />
                   </IconButton>
                 </InputAdornment>
               ),
@@ -566,14 +802,23 @@ export const ChatScreen: React.FC = () => {
                 backgroundColor: '#3B82F6',
                 color: 'white',
                 '&:hover': { backgroundColor: '#2563EB' },
-                '&:disabled': { backgroundColor: '#9CA3AF' }
+                '&:disabled': { backgroundColor: '#9CA3AF' },
+                width: isMobile ? 40 : 48,
+                height: isMobile ? 40 : 48,
               }}
             >
-              {loading ? <CircularProgress size={20} color="inherit" /> : <Send size={20} />}
+              {loading ? <CircularProgress size={isMobile ? 18 : 20} color="inherit" /> : <Send size={isMobile ? 18 : 20} />}
             </IconButton>
           ) : (
-            <IconButton sx={{ color: '#6B7280' }} disabled={loading}>
-              <Mic size={20} />
+            <IconButton 
+              sx={{ 
+                color: '#6B7280',
+                width: isMobile ? 40 : 48,
+                height: isMobile ? 40 : 48,
+              }}
+              disabled={loading}
+            >
+              <Mic size={isMobile ? 18 : 20} />
             </IconButton>
           )}
         </Box>

@@ -92,7 +92,11 @@ class ApiService {
   }
 
   async getAppointmentsByStatus(patientId: string, status: string): Promise<Appointment[]> {
+    console.log('xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx status');
+    console.log(status);
+    console.log('xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx status');
     const response = await fetch(
+    
       `${API_BASE_URL}/Appointment/GetByPatientAndStatus/${patientId}/${status}`,
       {
         headers: this.getHeaders({ auth: false, json: false }),
@@ -182,6 +186,18 @@ class ApiService {
   }
 
   // ===== Users/Doctors =====
+  async getDoctorProfile(doctorId: string, patientId?: string): Promise<any> {
+    let url = `${API_BASE_URL}/DoctorProfile/${doctorId}`;
+    if (patientId) {
+      const params = new URLSearchParams({ patientId });
+      url += `?${params.toString()}`;
+    }
+    const response = await fetch(url, {
+      headers: this.getHeaders({ auth: false, json: false }),
+    });
+    return this.handleResponse<any>(response);
+  }
+
   async getUserProfile(userId: string): Promise<any> {
     const response = await fetch(`${API_BASE_URL}/User/GetById/${userId}`, {
       headers: this.getHeaders({ auth: true, json: false }),
@@ -255,6 +271,89 @@ class ApiService {
       headers: this.getHeaders({ auth: false, json: false }),
     });
     return this.handleResponse<any[]>(response);
+  }
+
+  // ===== Doctor Services =====
+  async getDoctorServices(doctorId: string): Promise<any[]> {
+    const response = await fetch(`${API_BASE_URL}/DoctorService/ByDoctor/${doctorId}`, {
+      headers: this.getHeaders({ auth: false, json: false }),
+    });
+    return this.handleResponse<any[]>(response);
+  }
+
+  // ===== Working Hours =====
+  async getWorkingHours(doctorId: string): Promise<any[]> {
+    const response = await fetch(`${API_BASE_URL}/WorkingHour/ByDoctor/${doctorId}`, {
+      headers: this.getHeaders({ auth: false, json: false }),
+    });
+    return this.handleResponse<any[]>(response);
+  }
+
+  // ===== Reviews =====
+  async getDoctorReviews(doctorId: string, page = 1, pageSize = 20): Promise<any> {
+    const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+    const response = await fetch(`${API_BASE_URL}/Review/ByDoctor/${doctorId}?${params.toString()}`, {
+      headers: this.getHeaders({ auth: false, json: false }),
+    });
+    return this.handleResponse<any>(response);
+  }
+
+  // ===== Doctor Posts =====
+  async getDoctorPosts(doctorId: string, page = 1, pageSize = 20): Promise<any> {
+    const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+    const response = await fetch(`${API_BASE_URL}/DoctorPost/ByDoctor/${doctorId}?${params.toString()}`, {
+      headers: this.getHeaders({ auth: false, json: false }),
+    });
+    return this.handleResponse<any>(response);
+  }
+
+  async likeDoctorPost(postId: string, userId: string): Promise<any> {
+    const response = await fetch(`${API_BASE_URL}/DoctorPost/Like/${postId}?userId=${userId}`, {
+      method: 'POST',
+      headers: this.getHeaders({ auth: true, json: false }),
+    });
+    return this.handleResponse<any>(response);
+  }
+
+  async unlikeDoctorPost(postId: string, userId: string): Promise<void> {
+    const response = await fetch(`${API_BASE_URL}/DoctorPost/Like/${postId}?userId=${userId}`, {
+      method: 'DELETE',
+      headers: this.getHeaders({ auth: true, json: false }),
+    });
+    return this.handleResponse<void>(response);
+  }
+
+  async commentOnDoctorPost(postId: string, userId: string, text: string): Promise<any> {
+    const response = await fetch(`${API_BASE_URL}/DoctorPost/Comment/${postId}?userId=${userId}`, {
+      method: 'POST',
+      headers: this.getHeaders({ auth: true, json: true }),
+      body: JSON.stringify(text),
+    });
+    return this.handleResponse<any>(response);
+  }
+
+  // ===== Follow =====
+  async followDoctor(followedId: string, followerId: string): Promise<any> {
+    const response = await fetch(`${API_BASE_URL}/Follow/${followedId}?followerId=${followerId}`, {
+      method: 'POST',
+      headers: this.getHeaders({ auth: true, json: false }),
+    });
+    return this.handleResponse<any>(response);
+  }
+
+  async unfollowDoctor(followedId: string, followerId: string): Promise<void> {
+    const response = await fetch(`${API_BASE_URL}/Follow/${followedId}?followerId=${followerId}`, {
+      method: 'DELETE',
+      headers: this.getHeaders({ auth: true, json: false }),
+    });
+    return this.handleResponse<void>(response);
+  }
+
+  async getFollowCounts(userId: string): Promise<{ followersCount: number; followingCount: number }> {
+    const response = await fetch(`${API_BASE_URL}/Follow/Counts/${userId}`, {
+      headers: this.getHeaders({ auth: false, json: false }),
+    });
+    return this.handleResponse<{ followersCount: number; followingCount: number }>(response);
   }
 
 

@@ -46,13 +46,15 @@ export const AppointmentsList: React.FC = () => {
     getCancelledAppointments
   } = useAppointmentStore();
   
-  const [activeTab, setActiveTab] = useState('Complete');
+  const [activeTab, setActiveTab] = useState('Upcoming');
   const [showError, setShowError] = useState(false);
 
   // Load appointments when component mounts
   useEffect(() => {
     if (user?.id) {
       fetchAppointments(user.id);
+    } else {
+      console.log('No user ID found, cannot fetch appointments');
     }
   }, [user?.id, fetchAppointments]);
 
@@ -70,7 +72,7 @@ export const AppointmentsList: React.FC = () => {
         if (tab === 'Complete') {
           await fetchAppointmentsByStatus(user.id, 'Completed');
         } else if (tab === 'Upcoming') {
-          await fetchAppointmentsByStatus(user.id, 'Confirmed');
+          await fetchAppointmentsByStatus(user.id, 'Upcoming');
         } else if (tab === 'Cancelled') {
           await fetchAppointmentsByStatus(user.id, 'Cancelled');
         }
@@ -123,6 +125,10 @@ export const AppointmentsList: React.FC = () => {
   };
 
   const filteredAppointments = getFilteredAppointments();
+  
+  console.log('AppointmentsList - all appointments:', appointments);
+  console.log('AppointmentsList - filtered appointments:', filteredAppointments);
+  console.log('AppointmentsList - activeTab:', activeTab);
 
   const AppointmentCard = ({ appointment }: { appointment: any }) => (
     <Card 
@@ -142,8 +148,10 @@ export const AppointmentsList: React.FC = () => {
     >
       <CardContent sx={{ p: 3 }}>
         <Box display="flex" gap={2}>
+          {/* Use local fallback if external image fails */}
           <Avatar 
-            src={appointment.doctorAvatar || 'https://images.pexels.com/photos/5327580/pexels-photo-5327580.jpeg?auto=compress&cs=tinysrgb&w=400&h=400&dpr=2'} 
+            src={appointment.doctorAvatar || '/image.png'} 
+            imgProps={{ onError: (e) => { (e.currentTarget as HTMLImageElement).src = '/image.png'; } }}
             sx={{ 
               width: 80, 
               height: 80,

@@ -18,7 +18,7 @@ export interface Appointment {
   appointmentDate: string;
   appointmentTime: string;
   duration: string;
-  status: string;
+  status: string | number;
   type: string;
   
   // Location information
@@ -190,22 +190,27 @@ export const useAppointmentStore = create<AppointmentState>((set, get) => ({
 
   // Helper methods
   getUpcomingAppointments: () => {
-    return get().appointments.filter(appointment => 
-      appointment.status.toLowerCase() === 'confirmed' || 
-      appointment.status.toLowerCase() === 'pending'
-    );
+    return get().appointments.filter(appointment => {
+      const status = appointment.status;
+      return (typeof status === 'string' && status.toLowerCase() === 'upcoming') || 
+             status === '1' || status === 1;
+    });
   },
 
   getCompletedAppointments: () => {
-    return get().appointments.filter(appointment => 
-      appointment.status.toLowerCase() === 'completed'
-    );
+    return get().appointments.filter(appointment => {
+      const status = appointment.status;
+      return (typeof status === 'string' && status.toLowerCase() === 'completed') ||
+             status === '2' || status === 2;
+    });
   },
 
   getCancelledAppointments: () => {
-    return get().appointments.filter(appointment => 
-      appointment.status.toLowerCase() === 'cancelled'
-    );
+    return get().appointments.filter(appointment => {
+      const status = appointment.status;
+      return (typeof status === 'string' && status.toLowerCase() === 'cancelled') ||
+             status === '3' || status === 3;
+    });
   },
 
   clearError: () => {

@@ -1,21 +1,16 @@
 import { create } from 'zustand';
+import { signalRService, type ChatMessage, type ChatNotification } from '../services/signalRService';
 import { apiService } from '../services/api';
 import { useAuthStore } from './authStore';
 
 export interface Message {
   id: string;
+  text: string;
   patientId: string;
   doctorId: string;
-  text: string;
   timestamp: Date;
   status: 'sent' | 'delivered' | 'read';
-  type: 'text' | 'image' | 'file';
-  fileUrl?: string;
-  fileName?: string;
-  patientName?: string;
-  doctorName?: string;
-  patientAvatar?: string;
-  doctorAvatar?: string;
+  messageType: 'text' | 'image' | 'file';
 }
 
 export interface ChatContact {
@@ -28,302 +23,423 @@ export interface ChatContact {
   isOnline: boolean;
   isDoctor: boolean;
   specialty?: string;
+  isTyping?: boolean;
 }
 
 interface MessageStore {
   // State
-  messages: { [chatId: string]: Message[] };
   contacts: ChatContact[];
+  messages: Record<string, Message[]>;
   selectedChat: string | null;
   loading: boolean;
   error: string | null;
-  unreadCount: number;
+  notifications: ChatNotification[];
+  connectionStatus: 'connected' | 'disconnected' | 'connecting' | 'reconnecting';
+  typingUsers: Set<string>;
 
   // Actions
   setSelectedChat: (chatId: string | null) => void;
+  setLoading: (loading: boolean) => void;
+  setError: (error: string | null) => void;
+  clearError: () => void;
+  
+  // Chat management
   loadUserChats: () => Promise<void>;
   loadChatMessages: (patientId: string, doctorId: string) => Promise<void>;
-  sendMessage: (text: string, type?: 'text' | 'image' | 'file', fileUrl?: string, fileName?: string) => Promise<void>;
+  sendMessage: (text: string) => Promise<void>;
   markAsRead: (patientId: string, doctorId: string) => Promise<void>;
-  updateMessageStatus: (messageId: string, status: 'sent' | 'delivered' | 'read') => Promise<void>;
-  deleteMessage: (messageId: string) => Promise<void>;
-  getUnreadCount: () => Promise<void>;
-  addMessage: (message: Message) => void;
-  clearError: () => void;
-  clearMessages: () => void;
+  
+  // Real-time features
+  initializeSignalR: () => Promise<void>;
+  disconnectSignalR: () => Promise<void>;
+  sendTypingStatus: (isTyping: boolean) => Promise<void>;
+  
+  // Notification management
+  addNotification: (notification: ChatNotification) => void;
+  removeNotification: (notificationId: string) => void;
+  markNotificationAsRead: (notificationId: string) => void;
+  
+  // Message status updates
+  updateMessageStatus: (messageId: string, status: 'sent' | 'delivered' | 'read') => void;
+  updateUserOnlineStatus: (userId: string, isOnline: boolean) => void;
+  updateTypingStatus: (userId: string, isTyping: boolean) => void;
 }
 
 export const useMessageStore = create<MessageStore>((set, get) => ({
   // Initial state
-  messages: {},
   contacts: [],
+  messages: {},
   selectedChat: null,
   loading: false,
   error: null,
-  unreadCount: 0,
+  notifications: [],
+  connectionStatus: 'disconnected',
+  typingUsers: new Set(),
 
-  // Actions
-  setSelectedChat: (chatId) => {
-    set({ selectedChat: chatId });
-  },
+  // Basic actions
+  setSelectedChat: (chatId) => set({ selectedChat: chatId }),
+  setLoading: (loading) => set({ loading }),
+  setError: (error) => set({ error }),
+  clearError: () => set({ error: null }),
 
+  // Chat management
   loadUserChats: async () => {
-    try {
-      console.log('loadUserChats called with user ID:', useAuthStore.getState().user?.id);
-      set({ loading: true, error: null });
-      const { user } = useAuthStore.getState();
-      
-      if (!user?.id) {
-        throw new Error('User not authenticated');
-      }
+    const { setLoading, setError } = get();
+    const { user } = useAuthStore.getState();
+    setLoading(true);
+    setError(null);
 
-      const contacts = await apiService.getUserChats(user.id);
-      
-      // Transform the contacts to match our interface
-      const transformedContacts: ChatContact[] = contacts.map((contact: any) => ({
+    try {
+      if (!user?.id) {
+        setError('User not authenticated');
+        return;
+      }
+      const response = await apiService.getUserChats(user.id);
+      const contacts: ChatContact[] = response.map((contact: any) => ({
         id: contact.id,
         name: contact.name,
         avatar: contact.avatar,
-        lastMessage: contact.lastMessage,
-        lastMessageTime: new Date(contact.lastMessageTime),
-        unreadCount: contact.unreadCount,
-        isOnline: contact.isOnline,
-        isDoctor: contact.isDoctor,
-        specialty: contact.specialty
+        lastMessage: contact.lastMessage || '',
+        lastMessageTime: new Date(contact.lastMessageTime || Date.now()),
+        unreadCount: contact.unreadCount || 0,
+        isOnline: contact.isOnline || false,
+        isDoctor: contact.isDoctor || false,
+        specialty: contact.specialty,
+        isTyping: false,
       }));
 
-      set({ contacts: transformedContacts, loading: false });
-    } catch (error) {
-      set({ 
-        error: error instanceof Error ? error.message : 'Failed to load chats',
-        loading: false 
-      });
+      set({ contacts });
+    } catch (error: any) {
+      setError(error.response?.data?.message || 'Failed to load chats');
+    } finally {
+      setLoading(false);
     }
   },
 
   loadChatMessages: async (patientId: string, doctorId: string) => {
+    const { setLoading, setError } = get();
+    const chatId = `${patientId}-${doctorId}`;
+    
+    setLoading(true);
+    setError(null);
+
     try {
-      console.log('loadChatMessages called with patientId:', patientId, 'doctorId:', doctorId);
-      console.log('loadChatMessages - patientId length:', patientId.length);
-      console.log('loadChatMessages - doctorId length:', doctorId.length);
-      set({ loading: true, error: null });
-      
-      const messages = await apiService.getChatMessages(patientId, doctorId);
-      
-      // Transform messages to match our interface
-      const transformedMessages: Message[] = messages.map((msg: any) => ({
+      const response = await apiService.getChatMessages(patientId, doctorId);
+      const messages: Message[] = response.map((msg: any) => ({
         id: msg.id,
+        text: msg.text,
         patientId: msg.patientId,
         doctorId: msg.doctorId,
-        text: msg.text,
         timestamp: new Date(msg.timestamp),
-        status: msg.status === 1 ? 'sent' : msg.status === 2 ? 'delivered' : 'read',
-        type: msg.type === 1 ? 'text' : msg.type === 2 ? 'image' : 'file',
-        fileUrl: msg.fileUrl,
-        fileName: msg.fileName,
-        patientName: msg.patientName,
-        doctorName: msg.doctorName,
-        patientAvatar: msg.patientAvatar,
-        doctorAvatar: msg.doctorAvatar
+        status: (typeof msg.status === 'string' ? msg.status.toLowerCase() : msg.status === 3 ? 'read' : msg.status === 2 ? 'delivered' : 'sent') as 'sent' | 'delivered' | 'read',
+        messageType: (typeof msg.type === 'string' ? msg.type.toLowerCase() : msg.type === 2 ? 'image' : msg.type === 3 ? 'file' : 'text') as 'text' | 'image' | 'file',
       }));
 
-      const chatId = `${patientId}-${doctorId}`; // Full GUIDs
-      set(state => ({
-        messages: { ...state.messages, [chatId]: transformedMessages },
-        loading: false
+      set((state) => ({
+        messages: {
+          ...state.messages,
+          [chatId]: messages,
+        },
       }));
-    } catch (error) {
-      set({ 
-        error: error instanceof Error ? error.message : 'Failed to load messages',
-        loading: false 
-      });
+    } catch (error: any) {
+      setError(error.response?.data?.message || 'Failed to load messages');
+    } finally {
+      setLoading(false);
     }
   },
 
-  sendMessage: async (text: string, type: 'text' | 'image' | 'file' = 'text', fileUrl?: string, fileName?: string) => {
-    try {
-      set({ loading: true, error: null });
-      const { user } = useAuthStore.getState();
-      const { selectedChat } = get();
-      
-      if (!user?.id || !selectedChat) {
-        throw new Error('User not authenticated or no chat selected');
-      }
+  sendMessage: async (text: string) => {
+    const { selectedChat, setError, setLoading } = get();
+    const { user } = useAuthStore.getState();
 
-      // Parse selectedChat to get patientId and doctorId (full GUIDs)
+    console.log('sendMessage called with:', { text, selectedChat, userId: user?.id });
+
+    if (!selectedChat || !user?.id) {
+      setError('No chat selected or user not authenticated');
+      return;
+    }
+
+    setLoading(true);
+    setError(null); // Clear any previous errors
+
+    try {
+      // Parse chat IDs
       const parts = selectedChat.split('-');
-      console.log('SendMessage - selectedChat parts:', parts);
-      console.log('SendMessage - parts length:', parts.length);
-      if (parts.length < 10) { // 5 parts for patient + 5 parts for doctor = 10 total
-        throw new Error('Invalid chat ID format');
+      console.log('Selected chat parts:', parts);
+      
+      if (parts.length < 10) {
+        throw new Error(`Invalid chat ID format: ${selectedChat}`);
       }
+      
       const patientId = parts.slice(0, 5).join('-');
       const doctorId = parts.slice(5, 10).join('-');
-      console.log('SendMessage - patientId:', patientId);
-      console.log('SendMessage - doctorId:', doctorId);
       
+      console.log('Parsed IDs:', { patientId, doctorId });
+
+      // Create message object
       const messageData = {
+        text,
+        senderId: user.id,
+        receiverId: user.id === patientId ? doctorId : patientId,
+        messageType: 'text' as const,
+      };
+
+      // Send via API first (this will save to database and return the message with ID)
+      const response = await apiService.sendMessage({
+        text,
         patientId,
         doctorId,
-        text,
-        type,
-        fileUrl,
-        fileName
-      };
-
-      console.log('messageStore - sending message data:', messageData);
-      const sentMessage = await apiService.sendMessage(messageData);
-      
-      // Transform the sent message
-      const transformedMessage: Message = {
-        id: sentMessage.id,
-        patientId: sentMessage.patientId,
-        doctorId: sentMessage.doctorId,
-        text: sentMessage.text,
-        timestamp: new Date(sentMessage.timestamp),
-        status: sentMessage.status === 1 ? 'sent' : sentMessage.status === 2 ? 'delivered' : 'read',
-        type: sentMessage.type === 1 ? 'text' : sentMessage.type === 2 ? 'image' : 'file',
-        fileUrl: sentMessage.fileUrl,
-        fileName: sentMessage.fileName,
-        patientName: sentMessage.patientName,
-        doctorName: sentMessage.doctorName,
-        patientAvatar: sentMessage.patientAvatar,
-        doctorAvatar: sentMessage.doctorAvatar
-      };
-
-      // Add message to the current chat
-      set(state => ({
-        messages: {
-          ...state.messages,
-          [selectedChat]: [...(state.messages[selectedChat] || []), transformedMessage]
-        },
-        loading: false
-      }));
-
-      // Update the contact's last message
-      set(state => ({
-        contacts: state.contacts.map(contact => 
-          contact.id === doctorId || contact.id === patientId
-            ? { ...contact, lastMessage: text, lastMessageTime: new Date() }
-            : contact
-        )
-      }));
-
-    } catch (error) {
-      set({ 
-        error: error instanceof Error ? error.message : 'Failed to send message',
-        loading: false 
+        type: 'text',
       });
+
+      console.log('SendMessage API response:', response);
+
+      // Check if response has the expected structure
+      const messageId = response?.data?.id || response?.id;
+      if (!messageId) {
+        console.error('Invalid response from server:', response);
+        throw new Error('Invalid response from server: missing message ID');
+      }
+
+      // Add message to local state immediately (optimistic update)
+      const newMessage: Message = {
+        id: messageId,
+        text,
+        patientId,
+        doctorId,
+        timestamp: new Date(),
+        status: 'sent',
+        messageType: 'text',
+      };
+
+      // Check if message already exists to prevent duplicates
+      set((state) => {
+        const existingMessages = state.messages[selectedChat] || [];
+        const messageExists = existingMessages.some(msg => 
+          msg.id === newMessage.id || 
+          (msg.text === newMessage.text && 
+           Math.abs(new Date(msg.timestamp).getTime() - new Date(newMessage.timestamp).getTime()) < 1000)
+        );
+        
+        if (messageExists) {
+          console.log('Message already exists, skipping duplicate:', newMessage.id);
+          return state;
+        }
+
+        return {
+          messages: {
+            ...state.messages,
+            [selectedChat]: [...existingMessages, newMessage],
+          },
+        };
+      });
+
+      // Then send via SignalR for real-time delivery to other users
+      try {
+        await signalRService.sendMessage(messageData);
+      } catch (signalRError) {
+        console.warn('SignalR failed, but message was saved:', signalRError);
+        // Don't throw error here as the message was already saved
+      }
+
+    } catch (error: any) {
+      console.error('Send message error:', error);
+      const errorMessage = error.response?.data?.message || error.message || 'Failed to send message';
+      setError(errorMessage);
+      // Don't re-throw to prevent page reload
+    } finally {
+      setLoading(false);
     }
   },
 
   markAsRead: async (patientId: string, doctorId: string) => {
     try {
-      console.log('markAsRead called with patientId:', patientId, 'doctorId:', doctorId);
-      console.log('markAsRead - patientId length:', patientId.length);
-      console.log('markAsRead - doctorId length:', doctorId.length);
       await apiService.markAsRead(patientId, doctorId);
       
-      // Update message statuses in the store
-      const chatId = `${patientId}-${doctorId}`; // Full GUIDs
-      set(state => ({
-        messages: {
-          ...state.messages,
-          [chatId]: state.messages[chatId]?.map(msg => ({
-            ...msg,
-            status: 'read' as const
-          })) || []
-        }
+      // Update local state
+      set((state) => ({
+        messages: Object.keys(state.messages).reduce((acc, chatId) => {
+          if (chatId === `${patientId}-${doctorId}`) {
+            acc[chatId] = state.messages[chatId].map(msg => ({
+              ...msg,
+              status: 'read' as const,
+            }));
+          } else {
+            acc[chatId] = state.messages[chatId];
+          }
+          return acc;
+        }, {} as Record<string, Message[]>),
       }));
-
-      // Update unread count in contacts
-      set(state => ({
-        contacts: state.contacts.map(contact => 
-          contact.id === doctorId || contact.id === patientId
-            ? { ...contact, unreadCount: 0 }
-            : contact
-        )
-      }));
-
-    } catch (error) {
-      set({ 
-        error: error instanceof Error ? error.message : 'Failed to mark messages as read'
-      });
+    } catch (error: any) {
+      console.error('Failed to mark messages as read:', error);
     }
   },
 
-  updateMessageStatus: async (messageId: string, status: 'sent' | 'delivered' | 'read') => {
+  // Real-time features
+  initializeSignalR: async () => {
+    const { user, token } = useAuthStore.getState();
+    if (!user?.id || !token) return;
+
     try {
-      await apiService.updateMessageStatus(messageId, status);
-      
-      // Update message status in the store
-      set(state => ({
-        messages: Object.fromEntries(
-          Object.entries(state.messages).map(([chatId, messages]) => [
-            chatId,
-            messages.map(msg => 
-              msg.id === messageId ? { ...msg, status } : msg
-            )
-          ])
-        )
-      }));
-    } catch (error) {
-      set({ 
-        error: error instanceof Error ? error.message : 'Failed to update message status'
+      set({ connectionStatus: 'connecting' });
+
+      // Set up event handlers
+      signalRService.setOnMessageReceived((message: ChatMessage) => {
+        // Normalize chatId using patientId-doctorId ordering; prefer explicit fields if provided
+        const patientId = message.patientId || message.senderId;
+        const doctorId = message.doctorId || message.receiverId;
+        const chatId = `${patientId}-${doctorId}`;
+        
+        const newMessage: Message = {
+          id: message.id,
+          text: message.text,
+          patientId: patientId,
+          doctorId: doctorId,
+          timestamp: message.timestamp instanceof Date ? message.timestamp : new Date(message.timestamp),
+          status: (message.status || 'sent') as 'sent' | 'delivered' | 'read',
+          messageType: (message.messageType || 'text') as 'text' | 'image' | 'file',
+        };
+
+        // Check if message already exists to prevent duplicates
+        set((state) => {
+          const existingMessages = state.messages[chatId] || [];
+          const messageExists = existingMessages.some(msg => msg.id === message.id);
+          
+          if (messageExists) {
+            console.log('Message already exists, skipping duplicate:', message.id);
+            return state;
+          }
+
+          return {
+            messages: {
+              ...state.messages,
+              [chatId]: [...existingMessages, newMessage],
+            },
+          };
+        });
+
+        // Update contacts list
+        get().loadUserChats();
       });
-    }
-  },
 
-  deleteMessage: async (messageId: string) => {
-    try {
-      await apiService.deleteMessage(messageId);
-      
-      // Remove message from the store
-      set(state => ({
-        messages: Object.fromEntries(
-          Object.entries(state.messages).map(([chatId, messages]) => [
-            chatId,
-            messages.filter(msg => msg.id !== messageId)
-          ])
-        )
-      }));
-    } catch (error) {
-      set({ 
-        error: error instanceof Error ? error.message : 'Failed to delete message'
+      signalRService.setOnMessageStatusChanged((messageId: string, status: string) => {
+        set((state) => ({
+          messages: Object.keys(state.messages).reduce((acc, chatId) => {
+            acc[chatId] = state.messages[chatId].map(msg => 
+              msg.id === messageId ? { ...msg, status: status as any } : msg
+            );
+            return acc;
+          }, {} as Record<string, Message[]>),
+        }));
       });
-    }
-  },
 
-  getUnreadCount: async () => {
-    try {
-      const { user } = useAuthStore.getState();
-      
-      if (!user?.id) {
-        return;
-      }
+      signalRService.setOnUserOnlineStatusChanged((userId: string, isOnline: boolean) => {
+        set((state) => ({
+          contacts: state.contacts.map(contact => 
+            contact.id === userId ? { ...contact, isOnline } : contact
+          ),
+        }));
+      });
 
-      const count = await apiService.getUnreadCount(user.id);
-      set({ unreadCount: count });
+      signalRService.setOnTypingStatusChanged((userId: string, isTyping: boolean) => {
+        set((state) => ({
+          contacts: state.contacts.map(contact => 
+            contact.id === userId ? { ...contact, isTyping } : contact
+          ),
+          typingUsers: isTyping 
+            ? new Set([...state.typingUsers, userId])
+            : new Set([...state.typingUsers].filter(id => id !== userId)),
+        }));
+      });
+
+      signalRService.setOnNotificationReceived((notification: ChatNotification) => {
+        set((state) => ({
+          notifications: [notification, ...state.notifications],
+        }));
+      });
+
+      // Connect to SignalR
+      await signalRService.connect(user.id, token);
+      set({ connectionStatus: 'connected' });
+
     } catch (error) {
-      console.error('Failed to get unread count:', error);
+      console.error('Failed to initialize SignalR:', error);
+      set({ connectionStatus: 'disconnected' });
     }
   },
 
-  addMessage: (message: Message) => {
-    const chatId = `${message.patientId}-${message.doctorId}`;
-    set(state => ({
-      messages: {
-        ...state.messages,
-        [chatId]: [...(state.messages[chatId] || []), message]
-      }
+  disconnectSignalR: async () => {
+    await signalRService.disconnect();
+    set({ connectionStatus: 'disconnected' });
+  },
+
+  sendTypingStatus: async (isTyping: boolean) => {
+    const { selectedChat } = get();
+    const { user } = useAuthStore.getState();
+
+    if (!selectedChat || !user?.id) return;
+
+    const parts = selectedChat.split('-');
+    const patientId = parts.slice(0, 5).join('-');
+    const doctorId = parts.slice(5, 10).join('-');
+    const receiverId = user.id === patientId ? doctorId : patientId;
+
+    try {
+      await signalRService.sendTypingStatus(receiverId, isTyping);
+    } catch (error) {
+      console.error('Failed to send typing status:', error);
+    }
+  },
+
+  // Notification management
+  addNotification: (notification) => {
+    set((state) => ({
+      notifications: [notification, ...state.notifications],
     }));
   },
 
-  clearError: () => {
-    set({ error: null });
+  removeNotification: (notificationId) => {
+    set((state) => ({
+      notifications: state.notifications.filter(n => n.id !== notificationId),
+    }));
   },
 
-  clearMessages: () => {
-    set({ messages: {}, contacts: [], selectedChat: null });
-  }
+  markNotificationAsRead: (notificationId) => {
+    set((state) => ({
+      notifications: state.notifications.map(n => 
+        n.id === notificationId ? { ...n, read: true } : n
+      ),
+    }));
+  },
+
+  // Message status updates
+  updateMessageStatus: (messageId, status) => {
+    set((state) => ({
+      messages: Object.keys(state.messages).reduce((acc, chatId) => {
+        acc[chatId] = state.messages[chatId].map(msg => 
+          msg.id === messageId ? { ...msg, status } : msg
+        );
+        return acc;
+      }, {} as Record<string, Message[]>),
+    }));
+  },
+
+  updateUserOnlineStatus: (userId, isOnline) => {
+    set((state) => ({
+      contacts: state.contacts.map(contact => 
+        contact.id === userId ? { ...contact, isOnline } : contact
+      ),
+    }));
+  },
+
+  updateTypingStatus: (userId, isTyping) => {
+    set((state) => ({
+      contacts: state.contacts.map(contact => 
+        contact.id === userId ? { ...contact, isTyping } : contact
+      ),
+      typingUsers: isTyping 
+        ? new Set([...state.typingUsers, userId])
+        : new Set([...state.typingUsers].filter(id => id !== userId)),
+    }));
+  },
 })); 

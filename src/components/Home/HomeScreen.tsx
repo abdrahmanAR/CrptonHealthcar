@@ -33,11 +33,10 @@ import {
   Heart,
   MessageCircle,
   Star,
-  Video,
-  Phone,
 
   Stethoscope,
 } from 'lucide-react';
+import { Check, X } from 'lucide-react';
 
 export const HomeScreen: React.FC = () => {
   const navigate = useNavigate();
@@ -46,7 +45,7 @@ export const HomeScreen: React.FC = () => {
   const upcomingAppointments = getUpcomingAppointments();
 
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery] = useState('');
   const [showAppointmentDetails, setShowAppointmentDetails] = useState(false);
   const [selectedAppointment, setSelectedAppointment] = useState<any>(null);
   const [showQuickBook, setShowQuickBook] = useState(false);
@@ -104,22 +103,21 @@ export const HomeScreen: React.FC = () => {
 
 
 
-  const getAppointmentsForDay = (date: Date) => {
-    return appointments.filter(apt => {
-      const aptDate = new Date(apt.appointmentDate);
-      return (
-        aptDate.getDate() === date.getDate() &&
-        aptDate.getMonth() === date.getMonth() &&
-        aptDate.getFullYear() === date.getFullYear()
-      );
-    });
-  };
-
-
-
-  // const filteredAppointments = getAppointmentsForDay(selectedDate);
   const [appointments, setAppointments] = useState<Appointment[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [, setLoading] = useState(true);
+
+  type Appointment = {
+    id: string;
+    appointmentDate: string;
+    appointmentTime: string;
+    details: string;
+    doctorAvatar: string | null;
+    doctorId: string;
+    doctorName: string;
+    patientId: string;
+    patientName: string;
+    status: string;
+  };
 
   const generateWeekDates = () => {
     const today = new Date();
@@ -140,63 +138,32 @@ export const HomeScreen: React.FC = () => {
     return week;
   };
 
-  type Appointment = {
-    id: string;
-    appointmentDate: string;
-    appointmentTime: string;
-    details: string;
-    doctorAvatar: string | null;
-    doctorId: string;
-    doctorName: string;
-    patientId: string;
-    patientName: string;
-    status: string;
-  };
-
   const weekDates = useMemo(() => generateWeekDates(), [selectedDate]);
 
+  console.log('appointments', appointments);
 
-  // Sample appointments data for the selected day
-  /* const getAppointmentsForDay = (date: number) => {
-     const appointmentsData = [
-       {
-         id: '1',
-         time: '10 AM',
-         doctor: 'Dr. Olivia Turner, M.D.',
-         specialty: 'Treatment and prevention of skin and photodermatitis',
-         avatar: 'https://images.pexels.com/photos/5327580/pexels-photo-5327580.jpeg?auto=compress&cs=tinysrgb&w=200&h=200&dpr=1',
-         status: 'confirmed',
-         date: 11,
-       },
-       {
-         id: '2',
-         time: '11 AM',
-         doctor: 'Dr. Alexander Bennett, Ph.D.',
-         specialty: 'Dermato-Genetics consultation and skin analysis',
-         avatar: 'https://images.pexels.com/photos/6749778/pexels-photo-6749778.jpeg?auto=compress&cs=tinysrgb&w=200&h=200&dpr=1',
-         status: 'confirmed',
-         date: 11,
-       },
-       {
-         id: '3',
-         time: '12 AM',
-         doctor: 'Dr. Sophia Martinez, Ph.D.',
-         specialty: 'Cosmetic Bioengineering and skin treatment',
-         avatar: 'https://images.pexels.com/photos/5452293/pexels-photo-5452293.jpeg?auto=compress&cs=tinysrgb&w=200&h=200&dpr=1',
-         status: 'pending',
-         date: 11,
-       },
-     ];
- 
-     return appointmentsData.filter(apt => apt.date === date);
-   };
- */
+  const getAppointmentsForDay = (date: Date) => {
+    return appointments.filter(apt => {
+      const aptDate = new Date(apt.appointmentDate);
+      return (
+        aptDate.getDate() === date.getDate() &&
+        aptDate.getMonth() === date.getMonth() &&
+        aptDate.getFullYear() === date.getFullYear()
+      );
+    });
+  };
+
   const dayAppointments = getAppointmentsForDay(selectedDate);
 
   // Generate time slots for the day
   const timeSlots = [
-    '9 AM', '10 AM', '11 AM', '12 AM', '1 PM', '2 PM', '3 PM', '4 PM'
+    '9 AM', '10 AM', '11 AM', '12 PM', '1 PM', '2 PM', '3 PM', '4 PM'
   ];
+
+  // no status-based visuals in the timeline; pills are uniform like the reference
+
+  console.log('dayAppointments for selected date:', dayAppointments);
+  console.log('selectedDate:', selectedDate);
 
 
   /* const [departments, setDepartments] = useState([]);
@@ -310,7 +277,7 @@ export const HomeScreen: React.FC = () => {
     };*/
 
   const handleCancelAppointment = (appointmentId: string) => {
-    cancelAppointment(appointmentId);
+    cancelAppointment(appointmentId, 'Cancelled by patient');
   };
 
   return (
@@ -488,13 +455,17 @@ export const HomeScreen: React.FC = () => {
 
         {/* Appointment Schedule - Fixed Height with Scroll */}
         <Box mb={4}>
-          <Typography
-            variant="body1"
-            fontWeight={600}
-            sx={{ mb: 2, color: '#3B82F6', textAlign: 'center', fontSize: '0.9rem' }}
-          >
-            11 Wednesday - Today
-          </Typography>
+          <Box display="flex" alignItems="center" gap={1} sx={{ mb: 2 }}>
+            <Box sx={{ flex: 1, borderTop: '2px dotted #9DB7FF' }} />
+            <Typography
+              variant="body1"
+              fontWeight={700}
+              sx={{ color: '#3B82F6', textAlign: 'center', fontSize: '0.95rem', whiteSpace: 'nowrap' }}
+            >
+              {`${selectedDate.getDate()} ${selectedDate.toLocaleDateString('en-US', { weekday: 'long' })} - ${new Date().toDateString() === selectedDate.toDateString() ? 'Today' : ''}`}
+            </Typography>
+            <Box sx={{ flex: 1, borderTop: '2px dotted #9DB7FF' }} />
+          </Box>
 
           <Card sx={{
             borderRadius: 3,
@@ -519,98 +490,95 @@ export const HomeScreen: React.FC = () => {
               },
             }}>
               {timeSlots.map((timeSlot, index) => {
-                const appointment = dayAppointments.find(apt => apt.appointmentTime === timeSlot);
+                // البحث عن الموعد بناءً على الوقت مع مرونة في التطابق
+                const appointment = dayAppointments.find(apt => {
+                  // تحويل الوقت إلى تنسيق قابل للمقارنة
+                  const aptTime = apt.appointmentTime?.toLowerCase() || '';
+                  const slotTime = timeSlot.toLowerCase();
+                  
+                  // محاولة تطابق مباشر
+                  if (aptTime === slotTime) return true;
+                  
+                  // تطابق مع تنسيق 24 ساعة (مثل "10:00" مع "10 AM")
+                  if (slotTime.includes('am') || slotTime.includes('pm')) {
+                    const hour = parseInt(slotTime.split(' ')[0]);
+                    const isPM = slotTime.includes('pm');
+                    const expectedHour = isPM && hour !== 12 ? hour + 12 : hour === 12 && !isPM ? 0 : hour;
+                    
+                    if (aptTime.includes(':')) {
+                      const aptHour = parseInt(aptTime.split(':')[0]);
+                      return aptHour === expectedHour;
+                    }
+                  }
+                  
+                  return false;
+                });
 
                 return (
-                  <Box key={index} display="flex" alignItems="center" mb={2}>
+                  <Box key={index} display="flex" alignItems="center" mb={1.25}>
                     <Typography
                       variant="body2"
                       sx={{
-                        width: 45,
-                        color: '#6B7280',
-                        fontSize: '0.75rem',
+                        width: 56,
+                        color: '#4B5563',
+                        fontSize: '0.8rem',
                         fontWeight: 500,
                       }}
                     >
                       {timeSlot}
                     </Typography>
 
-                    <Box sx={{
-                      width: 1,
-                      height: 40,
-                      backgroundColor: '#E5E7EB',
-                      mx: 1.5,
-                      position: 'relative'
-                    }}>
+                    {/* Slot area with horizontal dashed guideline and optional appointment pill */}
+                    <Box sx={{ position: 'relative', flex: 1, height: 56 }}>
                       <Box sx={{
-                        width: 6,
-                        height: 6,
-                        borderRadius: '50%',
-                        backgroundColor: appointment ? '#3B82F6' : '#E5E7EB',
                         position: 'absolute',
-                        left: -2.5,
-                        top: 17,
-                        border: '1px solid white',
+                        top: '50%',
+                        left: 0,
+                        right: 0,
+                        borderTop: '2px dashed #9DB7FF',
+                        transform: 'translateY(-50%)',
+                        opacity: 0.9
                       }} />
-                    </Box>
 
-                    <Box flex={1}>
-                      {appointment ? (
+                      {appointment && (
                         <Card
+                          elevation={0}
                           sx={{
-                            backgroundColor: 'rgba(59, 130, 246, 0.06)',
-                            border: '1px solid rgba(59, 130, 246, 0.15)',
-                            borderRadius: 2,
-                            cursor: 'pointer',
-                            transition: 'all 0.2s ease',
-                            '&:hover': {
-                              backgroundColor: 'rgba(59, 130, 246, 0.08)',
-                            }
+                            position: 'absolute',
+                            left: 8,
+                            top: '50%',
+                            transform: 'translateY(-50%)',
+                            background: 'linear-gradient(180deg, #EAF1FF 0%, #DFE8FF 100%)',
+                            border: '1px solid #D6E2FF',
+                            borderRadius: '20px',
+                            boxShadow: '0 2px 8px rgba(59, 130, 246, 0.10)',
+                            overflow: 'hidden',
+                            maxWidth: { xs: '100%', sm: '100%' }
                           }}
                           onClick={() => handleAppointmentClick(appointment)}
                         >
-                          <CardContent sx={{ py: 1, px: 1.5, '&:last-child': { pb: 1 } }}>
-                            <Box display="flex" justifyContent="space-between" alignItems="center">
-                              <Box display="flex" gap={1}>
-                                <Avatar
-                                  src={appointment.doctorAvatar || undefined}
-                                  sx={{ width: 32, height: 32 }}
-                                />
-                                <Box>
-                                  <Typography variant="caption" fontWeight={600} color="#3B82F6" sx={{ fontSize: '0.75rem' }}>
-                                    {appointment.doctorName}
-                                  </Typography>
-                                  <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.65rem', display: 'block' }}>
-                                    {appointment.details}
-                                  </Typography>
-                                </Box>
+                          <CardContent sx={{ py: 1.1, px: 1.6, '&:last-child': { pb: 1.1 } }}>
+                            <Box display="flex" alignItems="center" justifyContent="space-between" gap={1.25}>
+                              <Box>
+                                <Typography variant="subtitle2" fontWeight={800} sx={{ color: '#1E3A8A' }}>
+                                  {appointment.doctorName}
+                                </Typography>
+                                <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.78rem' }}>
+                                  {appointment.details}
+                                </Typography>
                               </Box>
 
-                              <Box display="flex" gap={0.5}>
-                                <IconButton size="small" sx={{ p: 0.5 }}>
-                                  <Video size={12} color="#3B82F6" />
+                              <Box display="flex" alignItems="center" gap={0.75}>
+                                <IconButton size="small" sx={{ p: 0, width: 22, height: 22, backgroundColor: '#FFFFFF', border: '1px solid #D6E2FF', borderRadius: '50%' }}>
+                                  <Check size={14} color="#3B82F6" />
                                 </IconButton>
-                                <IconButton size="small" sx={{ p: 0.5 }}>
-                                  <Phone size={12} color="#3B82F6" />
+                                <IconButton size="small" sx={{ p: 0, width: 22, height: 22, backgroundColor: '#FFFFFF', border: '1px solid #D6E2FF', borderRadius: '50%' }}>
+                                  <X size={14} color="#3B82F6" />
                                 </IconButton>
                               </Box>
                             </Box>
                           </CardContent>
                         </Card>
-                      ) : (
-                        <Box
-                          sx={{
-                            height: 40,
-                            display: 'flex',
-                            alignItems: 'center',
-                            color: '#D1D5DB',
-                            fontSize: '0.75rem',
-                            borderLeft: '2px dotted #E5E7EB',
-                            pl: 1,
-                          }}
-                        >
-                          ........................
-                        </Box>
                       )}
                     </Box>
                   </Box>
@@ -619,6 +587,66 @@ export const HomeScreen: React.FC = () => {
             </Box>
           </Card>
         </Box>
+
+        {/* All Appointments for Selected Day */}
+        {/*dayAppointments.length > 0 && (
+          <Box mb={4}>
+            <Typography
+              variant="body1"
+              fontWeight={600}
+              sx={{ mb: 2, color: '#1F2937', fontSize: '0.9rem' }}
+            >
+              جميع المواعيد في هذا اليوم ({dayAppointments.length})
+            </Typography>
+            
+            {dayAppointments.map((appointment) => (
+              <Card
+                key={appointment.id}
+                sx={{
+                  mb: 2,
+                  borderRadius: 2,
+                  boxShadow: '0 2px 8px rgba(0, 0, 0, 0.06)',
+                  border: '1px solid rgba(0, 0, 0, 0.04)',
+                  cursor: 'pointer',
+                  transition: 'all 0.2s ease',
+                  '&:hover': {
+                    transform: 'translateY(-1px)',
+                    boxShadow: '0 4px 16px rgba(0, 0, 0, 0.1)',
+                  }
+                }}
+                onClick={() => handleAppointmentClick(appointment)}
+              >
+                <CardContent sx={{ p: 2 }}>
+                  <Box display="flex" gap={2} alignItems="center">
+                    <Avatar
+                      src={appointment.doctorAvatar || undefined}
+                      sx={{ width: 48, height: 48 }}
+                    />
+                    <Box flex={1}>
+                      <Typography variant="subtitle1" fontWeight={700} color="#111827" sx={{ fontSize: '0.95rem' }}>
+                        {appointment.doctorName}
+                      </Typography>
+                      <Typography variant="body2" color="text.secondary" sx={{ mb: 1, lineHeight: 1.45 }}>
+                        {appointment.details || 'لا توجد تفاصيل'}
+                      </Typography>
+                      <Box display="flex" gap={2} alignItems="center">
+                        <Typography variant="caption" color="text.secondary">
+                          الوقت: {appointment.appointmentTime}
+                        </Typography>
+                        <Chip
+                          label={appointment.status === 'confirmed' ? 'مؤكد' : appointment.status === 'pending' ? 'في الانتظار' : appointment.status}
+                          size="small"
+                          color={appointment.status === 'confirmed' ? 'success' : appointment.status === 'pending' ? 'warning' : 'default'}
+                          sx={{ fontSize: '0.7rem' }}
+                        />
+                      </Box>
+                    </Box>
+                  </Box>
+                </CardContent>
+              </Card>
+            ))}
+          </Box>
+        )*/}
 
 
      {/* Featured Doctors Section */}

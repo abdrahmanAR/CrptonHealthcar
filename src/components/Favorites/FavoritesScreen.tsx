@@ -52,20 +52,20 @@ export const FavoritesScreen: React.FC = () => {
 
   // تحميل المفضلة عند فتح الصفحة
   useEffect(() => {
-    // TODO: Remove console.log statements in production
-    console.log('FavoritesScreen: isAuthenticated =', isAuthenticated);
-    console.log('FavoritesScreen: user =', user);
-    console.log('FavoritesScreen: user?.id =', user?.id);
+    // TODO: Remove //console.log statements in production
+    //console.log('FavoritesScreen: isAuthenticated =', isAuthenticated);
+    //console.log('FavoritesScreen: user =', user);
+    //console.log('FavoritesScreen: user?.id =', user?.id);
     
     // التحقق من وجود التوكن
     const token = localStorage.getItem('token');
-    console.log('FavoritesScreen: token exists =', !!token);
+    //console.log('FavoritesScreen: token exists =', !!token);
     
     if (isAuthenticated && user?.id && token) {
-      console.log('FavoritesScreen: Calling fetchUserFavorites with user.id =', user.id);
+      //console.log('FavoritesScreen: Calling fetchUserFavorites with user.id =', user.id);
       fetchUserFavorites(user.id);
     } else {
-      console.log('FavoritesScreen: Not authenticated, no user ID, or no token');
+      //console.log('FavoritesScreen: Not authenticated, no user ID, or no token');
       // إذا لم يكن المستخدم مسجل دخول، اعرض رسالة مناسبة
       if (!isAuthenticated) {
         setSnackbar({

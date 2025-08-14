@@ -21,6 +21,9 @@ import {
   Divider,
   Snackbar,
   Alert,
+  Skeleton,
+  Fade,
+  Zoom,
 } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
 import { useDoctorStore } from '../../store/doctorStore';
@@ -39,6 +42,11 @@ import {
   Clock,
   ChevronDown,
   ChevronUp,
+  Filter,
+  X,
+  Users,
+  Award,
+  DollarSign,
 } from 'lucide-react';
 
 export const DoctorsList: React.FC = () => {
@@ -77,11 +85,11 @@ export const DoctorsList: React.FC = () => {
   const [forceUpdate, setForceUpdate] = useState(0);
 
   const sortOptions = [
-    { label: 'أ-ي', value: 'A-Z', icon: '🔤' },
-    { label: '★', value: 'rating', icon: '⭐' },
-    { label: 'المفضلة', value: 'favorites', icon: '❤️' },
-    { label: 'الذكور', value: 'male', icon: '👨' },
-    { label: 'الإناث', value: 'female', icon: '👩' },
+    { label: 'أ-ي', value: 'A-Z', icon: '🔤', color: '#3B82F6' },
+    { label: 'التقييم', value: 'rating', icon: '⭐', color: '#F59E0B' },
+    { label: 'المفضلة', value: 'favorites', icon: '❤️', color: '#EF4444' },
+    { label: 'الذكور', value: 'male', icon: '👨', color: '#8B5CF6' },
+    { label: 'الإناث', value: 'female', icon: '👩', color: '#EC4899' },
   ];
 
   // Location data structure
@@ -268,7 +276,32 @@ export const DoctorsList: React.FC = () => {
 
   const hasLocationFilters = selectedCountry || selectedCity || selectedVillage;
 
-  const DoctorCard = ({ doctor }: { doctor: any }) => {
+  // Loading Skeleton Component
+  const DoctorCardSkeleton = () => (
+    <Card sx={{ mb: 2, borderRadius: 3, backgroundColor: 'white', boxShadow: '0 2px 8px rgba(0,0,0,0.06)' }}>
+      <CardContent sx={{ p: 3 }}>
+        <Box display="flex" gap={2} alignItems="flex-start">
+          <Skeleton variant="circular" width={80} height={80} />
+          <Box flex={1}>
+            <Skeleton variant="text" width="60%" height={28} sx={{ mb: 1 }} />
+            <Skeleton variant="text" width="40%" height={20} sx={{ mb: 1 }} />
+            <Skeleton variant="text" width="50%" height={16} sx={{ mb: 2 }} />
+            <Box display="flex" gap={1} mb={2}>
+              <Skeleton variant="rounded" width={60} height={32} />
+              <Skeleton variant="rounded" width={60} height={32} />
+            </Box>
+            <Box display="flex" gap={1}>
+              <Skeleton variant="rounded" width={40} height={24} />
+              <Skeleton variant="rounded" width={40} height={24} />
+              <Skeleton variant="rounded" width={40} height={24} />
+            </Box>
+          </Box>
+        </Box>
+      </CardContent>
+    </Card>
+  );
+
+  const DoctorCard = ({ doctor, index }: { doctor: any; index: number }) => {
     const handleToggleFavorite = async (e: React.MouseEvent) => {
       e.stopPropagation();
       try {
@@ -302,338 +335,439 @@ export const DoctorsList: React.FC = () => {
     };
 
     return (
-      <Card
-        sx={{
-          mb: 2,
-          borderRadius: 4,
-          backgroundColor: 'rgba(139, 92, 246, 0.08)',
-          border: '1px solid rgba(139, 92, 246, 0.1)',
-          boxShadow: '0 2px 12px rgba(139, 92, 246, 0.1)',
-          cursor: 'pointer',
-          transition: 'all 0.2s ease',
-          '&:hover': {
-            transform: 'translateY(-2px)',
-            boxShadow: '0 4px 20px rgba(139, 92, 246, 0.15)',
-          }
-        }}
-        onClick={() => navigate(`/doctors/${doctor.id}`)}
-      >
-        <CardContent sx={{ p: 3 }}>
-          <Box display="flex" gap={2} alignItems="flex-start">
-            <Avatar
-              src={doctor.avatar}
-              sx={{
-                width: 80,
-                height: 80,
-                border: '3px solid white',
-                boxShadow: '0 4px 12px rgba(0, 0, 0, 0.1)',
-                flexShrink: 0 // منع تقلص الصورة
-              }}
-            />
-
-            <Box flex={1} minWidth={0} display="flex" flexDirection="column" justifyContent="space-between">
-              <Box display="flex" justifyContent="space-between" alignItems="flex-start" mb={1}>
-                <Box flex={1} minWidth={0} mr={1}> {/* إضافة flex={1} و minWidth={0} و mr={1} */}
-                  <Typography 
-                    variant="h6" 
-                    fontWeight={600} 
-                    color="#3B82F6" 
-                    mb={0.5}
-                    sx={{
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap',
-                      maxWidth: '100%'
-                    }}
-                  >
-                    {doctor.name}
-                  </Typography>
-                  <Typography 
-                    variant="body2" 
-                    color="text.secondary" 
-                    mb={1}
-                    sx={{
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap',
-                      maxWidth: '100%'
-                    }}
-                  >
-                    {doctor.specialty}
-                  </Typography>
-
-                  <Box display="flex" alignItems="center" gap={1} mb={1}>
-                    <MapPin size={14} color="#6B7280" />
-                    <Typography 
-                      variant="caption" 
-                      color="text.secondary"
-                      sx={{
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        whiteSpace: 'nowrap',
-                        maxWidth: '100%'
-                      }}
-                    >
-                      {doctor.location}
-                    </Typography>
-                  </Box>
-
-                  <Box display="flex" alignItems="center" gap={1} mb={2}>
-                    <Clock size={14} color="#10B981" />
-                    <Typography 
-                      variant="caption" 
-                      color="#10B981" 
-                      fontWeight={500}
-                      sx={{
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        whiteSpace: 'nowrap',
-                        maxWidth: '100%'
-                      }}
-                    >
-                      {doctor.nextAvailable}
-                    </Typography>
-                  </Box>
-                </Box>
-
-                <IconButton
-                  size="small"
-                  onClick={handleToggleFavorite}
+      <Zoom in={true} style={{ transitionDelay: `${index * 100}ms` }}>
+        <Card
+          sx={{
+            mb: 2.5,
+            borderRadius: 3,
+            backgroundColor: 'white',
+            border: '1px solid rgba(0, 0, 0, 0.08)',
+            boxShadow: '0 2px 12px rgba(0, 0, 0, 0.04)',
+            cursor: 'pointer',
+            transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+            overflow: 'hidden',
+            '&:hover': {
+              transform: 'translateY(-4px)',
+              boxShadow: '0 8px 25px rgba(0, 0, 0, 0.12)',
+              borderColor: 'rgba(59, 130, 246, 0.3)',
+            }
+          }}
+          onClick={() => navigate(`/doctors/${doctor.id}`)}
+        >
+          <CardContent sx={{ p: 3, overflow: 'hidden' }}>
+            <Box display="flex" gap={2.5} alignItems="flex-start" sx={{ minWidth: 0 }}>
+              {/* Avatar Section */}
+              <Box position="relative" flexShrink={0}>
+                <Avatar
+                  src={doctor.avatar}
                   sx={{
-                    backgroundColor: 'white',
-                    boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
-                    '&:hover': { backgroundColor: '#F9FAFB' },
-                    flexShrink: 0, // منع تقلص القلب
-                    ml: 1 // إضافة هامش يساري
+                    width: 80,
+                    height: 80,
+                    border: '3px solid white',
+                    boxShadow: '0 4px 16px rgba(0, 0, 0, 0.12)',
+                    flexShrink: 0
                   }}
-                >
-                  <Heart
-                    size={16}
-                    color={doctor.isFavorite ? '#EF4444' : '#9CA3AF'}
-                    fill={doctor.isFavorite ? '#EF4444' : 'none'}
-                    style={{ transition: 'all 0.2s ease' }}
-                  />
-                </IconButton>
+                />
+                {/* Online Status Indicator */}
+                <Box
+                  sx={{
+                    position: 'absolute',
+                    bottom: 2,
+                    right: 2,
+                    width: 14,
+                    height: 14,
+                    backgroundColor: '#10B981',
+                    borderRadius: '50%',
+                    border: '2px solid white',
+                    boxShadow: '0 2px 4px rgba(0, 0, 0, 0.1)'
+                  }}
+                />
               </Box>
 
-              <Box display="flex" justifyContent="space-between" alignItems="center" mt={2}>
-                <Box display="flex" gap={1}>
-                  <Button
-                    variant="contained"
-                    size="small"
-                    startIcon={<Info size={16} />}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      navigate(`/doctors/${doctor.id}`);
-                    }}
-                    sx={{
-                      backgroundColor: '#3B82F6',
-                      borderRadius: 2,
-                      textTransform: 'none',
-                      fontWeight: 500,
-                      px: 2,
-                      '&:hover': { backgroundColor: '#2563EB' },
-                      flexShrink: 0 // منع تقلص الزر
-                    }}
-                  >
-                    معلومات
-                  </Button>
+              {/* Content Section */}
+              <Box flex={1} minWidth={0} display="flex" flexDirection="column" justifyContent="space-between">
+                {/* Header Info */}
+                <Box display="flex" justifyContent="space-between" alignItems="flex-start" mb={1.5}>
+                  <Box flex={1} minWidth={0} mr={1.5}>
+                    <Typography 
+                      variant="h6" 
+                      fontWeight={700} 
+                      color="#1F2937" 
+                      mb={1}
+                      sx={{
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                        fontSize: '1.125rem',
+                        lineHeight: 1.4
+                      }}
+                    >
+                      {doctor.name}
+                    </Typography>
+                    
+                    <Typography 
+                      variant="body2" 
+                      color="#6B7280" 
+                      mb={1.5}
+                      sx={{
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                        fontWeight: 500,
+                        fontSize: '0.875rem'
+                      }}
+                    >
+                      {doctor.specialty}
+                    </Typography>
 
-                  <Button
-                    variant="outlined"
+                    {/* Location & Availability */}
+                    <Box display="flex" flexDirection="column" gap={1}>
+                      <Box display="flex" alignItems="center" gap={1}>
+                        <MapPin size={16} color="#9CA3AF" />
+                        <Typography 
+                          variant="caption" 
+                          color="#6B7280"
+                          sx={{
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap',
+                            fontWeight: 500
+                          }}
+                        >
+                          {doctor.location}
+                        </Typography>
+                      </Box>
+
+                      <Box display="flex" alignItems="center" gap={1}>
+                        <Clock size={16} color="#10B981" />
+                        <Typography 
+                          variant="caption" 
+                          color="#10B981" 
+                          fontWeight={600}
+                          sx={{
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap'
+                          }}
+                        >
+                          متاح: {doctor.nextAvailable}
+                        </Typography>
+                      </Box>
+                    </Box>
+                  </Box>
+
+                  {/* Favorite Button */}
+                  <IconButton
                     size="small"
-                    startIcon={<MessageCircle size={16} />}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      if (user?.id) {
-                        console.log('User ID (full):', user.id);
-                        console.log('Doctor ID (full):', doctor.id);
-                        console.log('User ID length:', user.id.length);
-                        console.log('Doctor ID length:', doctor.id.length);
-                        console.log('User ID parts:', user.id.split('-'));
-                        console.log('Doctor ID parts:', doctor.id.split('-'));
-                        const chatId = `${user.id}-${doctor.id}`;
-                        console.log('Chat ID (full):', chatId);
-                        console.log('Chat ID length:', chatId.length);
-                        console.log('Chat ID parts:', chatId.split('-'));
-                        navigate('/chat', { state: { selectedChat: chatId } });
-                      } else {
-                        setSnackbar({ open: true, message: 'يرجى تسجيل الدخول أولاً', severity: 'error' });
-                      }
-                    }}
+                    onClick={handleToggleFavorite}
                     sx={{
-                      borderColor: '#10B981',
-                      color: '#10B981',
-                      borderRadius: 2,
-                      textTransform: 'none',
-                      fontWeight: 500,
-                      px: 2,
+                      backgroundColor: 'white',
+                      boxShadow: '0 2px 8px rgba(0, 0, 0, 0.08)',
+                      border: '1px solid rgba(0, 0, 0, 0.06)',
                       '&:hover': { 
-                        borderColor: '#059669',
-                        backgroundColor: 'rgba(16, 185, 129, 0.08)'
+                        backgroundColor: '#FEF2F2',
+                        transform: 'scale(1.1)'
                       },
-                      flexShrink: 0
+                      flexShrink: 0,
+                      transition: 'all 0.2s ease'
                     }}
                   >
-                    محادثة
-                  </Button>
+                    <Heart
+                      size={18}
+                      color={doctor.isFavorite ? '#EF4444' : '#9CA3AF'}
+                      fill={doctor.isFavorite ? '#EF4444' : 'none'}
+                      style={{ transition: 'all 0.2s ease' }}
+                    />
+                  </IconButton>
                 </Box>
 
-                <Box display="flex" alignItems="center" gap={1} flexShrink={0}>
-                  <Box
-                    sx={{
-                      backgroundColor: 'white',
-                      borderRadius: 1,
-                      px: 1,
-                      py: 0.5,
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 0.5,
-                      boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
-                      minWidth: 'fit-content'
-                    }}
-                  >
-                    <Star size={14} color="#FACC15" fill="#FACC15" />
-                    <Typography variant="caption" fontWeight={500}>
-                      {doctor.rating}
-                    </Typography>
+                {/* Action Buttons & Stats */}
+                <Box display="flex" flexDirection="column" gap={2} mt={2}>
+                  {/* Action Buttons */}
+                  <Box display="flex" gap={1.2} flexWrap="wrap">
+                    <Button
+                      variant="contained"
+                      size="small"
+                      startIcon={<Info size={14} />}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        navigate(`/doctors/${doctor.id}`);
+                      }}
+                      sx={{
+                        backgroundColor: '#3B82F6',
+                        borderRadius: 2,
+                        textTransform: 'none',
+                        fontWeight: 600,
+                        px: 2,
+                        py: 0.8,
+                        fontSize: '0.75rem',
+                        minWidth: 'fit-content',
+                        '&:hover': { 
+                          backgroundColor: '#2563EB',
+                          transform: 'translateY(-1px)'
+                        },
+                        transition: 'all 0.2s ease'
+                      }}
+                    >
+                      معلومات
+                    </Button>
+
+                    <Button
+                      variant="outlined"
+                      size="small"
+                      startIcon={<MessageCircle size={14} />}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (user?.id) {
+                          const chatId = `${user.id}-${doctor.id}`;
+                          navigate('/chat', { state: { selectedChat: chatId } });
+                        } else {
+                          setSnackbar({ open: true, message: 'يرجى تسجيل الدخول أولاً', severity: 'error' });
+                        }
+                      }}
+                      sx={{
+                        borderColor: '#10B981',
+                        color: '#10B981',
+                        borderRadius: 2,
+                        textTransform: 'none',
+                        fontWeight: 600,
+                        px: 2,
+                        py: 0.8,
+                        fontSize: '0.75rem',
+                        minWidth: 'fit-content',
+                        '&:hover': { 
+                          borderColor: '#059669',
+                          backgroundColor: 'rgba(16, 185, 129, 0.08)',
+                          transform: 'translateY(-1px)'
+                        },
+                        transition: 'all 0.2s ease'
+                      }}
+                    >
+                      محادثة
+                    </Button>
+
+                    <Button
+                      variant="contained"
+                      size="small"
+                      startIcon={<Calendar size={14} />}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        navigate(`/doctors/${doctor.id}/book`);
+                      }}
+                      sx={{
+                        backgroundColor: '#F59E0B',
+                        borderRadius: 2,
+                        textTransform: 'none',
+                        fontWeight: 600,
+                        px: 2,
+                        py: 0.8,
+                        fontSize: '0.75rem',
+                        minWidth: 'fit-content',
+                        '&:hover': { 
+                          backgroundColor: '#D97706',
+                          transform: 'translateY(-1px)'
+                        },
+                        transition: 'all 0.2s ease'
+                      }}
+                    >
+                      حجز موعد
+                    </Button>
                   </Box>
 
-                  <Box
-                    sx={{
-                      backgroundColor: 'white',
-                      borderRadius: 1,
-                      px: 1,
-                      py: 0.5,
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 0.5,
-                      boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
-                      minWidth: 'fit-content'
-                    }}
-                  >
-                    <MessageCircle size={14} color="#6B7280" />
-                    <Typography variant="caption" fontWeight={500}>
-                      {doctor.consultations}
-                    </Typography>
-                  </Box>
+                  {/* Stats */}
+                  <Box display="flex" gap={1} flexWrap="wrap" justifyContent="flex-start">
+                    <Box
+                      sx={{
+                        backgroundColor: '#FEF3C7',
+                        borderRadius: 2,
+                        px: 1.2,
+                        py: 0.6,
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 0.5,
+                        minWidth: 'fit-content',
+                        border: '1px solid #FDE68A',
+                        flexShrink: 0
+                      }}
+                    >
+                      <Star size={12} color="#F59E0B" fill="#F59E0B" />
+                      <Typography variant="caption" fontWeight={700} color="#92400E" fontSize="0.7rem">
+                        {doctor.rating}
+                      </Typography>
+                    </Box>
 
-                  <Box
-                    sx={{
-                      backgroundColor: 'white',
-                      borderRadius: 1,
-                      px: 1,
-                      py: 0.5,
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 0.5,
-                      boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
-                      minWidth: 'fit-content'
-                    }}
-                  >
-                    <Typography variant="caption" fontWeight={600} color="#10B981">
-                      ${doctor.price}
-                    </Typography>
+                    <Box
+                      sx={{
+                        backgroundColor: '#E0F2FE',
+                        borderRadius: 2,
+                        px: 1.2,
+                        py: 0.6,
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 0.5,
+                        minWidth: 'fit-content',
+                        border: '1px solid #B3E5FC',
+                        flexShrink: 0
+                      }}
+                    >
+                      <Users size={12} color="#0288D1" />
+                      <Typography variant="caption" fontWeight={700} color="#01579B" fontSize="0.7rem">
+                        {doctor.consultations}
+                      </Typography>
+                    </Box>
+
+                    <Box
+                      sx={{
+                        backgroundColor: '#E8F5E8',
+                        borderRadius: 2,
+                        px: 1.2,
+                        py: 0.6,
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 0.5,
+                        minWidth: 'fit-content',
+                        border: '1px solid #C8E6C9',
+                        flexShrink: 0
+                      }}
+                    >
+                      <DollarSign size={12} color="#2E7D32" />
+                      <Typography variant="caption" fontWeight={700} color="#1B5E20" fontSize="0.7rem">
+                        ${doctor.price}
+                      </Typography>
+                    </Box>
                   </Box>
                 </Box>
               </Box>
             </Box>
-          </Box>
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+      </Zoom>
     );
   };
 
   return (
     <Box sx={{
-      background: 'linear-gradient(180deg, #E8F2FF 0%, #F8FAFF 50%, #FFFFFF 100%)',
+      background: 'linear-gradient(135deg, #F8FAFF 0%, #F1F5F9 50%, #E2E8F0 100%)',
       minHeight: '100vh',
-      pb: 10,
+      pb: 12,
     }}>
-      {/* Header */}
+      {/* Enhanced Header */}
       <AppBar
         position="static"
         elevation={0}
         sx={{
-          backgroundColor: 'transparent',
-          color: '#3B82F6',
+          background: 'linear-gradient(135deg, #3B82F6 0%, #1D4ED8 100%)',
+          color: 'white',
         }}
       >
-        <Toolbar sx={{ justifyContent: 'space-between', px: 2 }}>
+        <Toolbar sx={{ justifyContent: 'space-between', px: 2, py: 1 }}>
           <IconButton
             onClick={() => navigate('/home')}
-            sx={{ color: '#3B82F6' }}
+            sx={{ 
+              color: 'white',
+              backgroundColor: 'rgba(255, 255, 255, 0.1)',
+              '&:hover': { backgroundColor: 'rgba(255, 255, 255, 0.2)' }
+            }}
           >
             <ArrowLeft size={24} />
           </IconButton>
 
-          <Typography variant="h6" fontWeight={600} color="#3B82F6">
-            الأطباء
+          <Typography variant="h6" fontWeight={700} sx={{ fontSize: '1.25rem' }}>
+            الأطباء المتاحون
           </Typography>
 
           <Box display="flex" gap={1}>
-            <IconButton sx={{ color: '#3B82F6' }}>
-              <Search size={24} />
+            <IconButton 
+              sx={{ 
+                color: 'white',
+                backgroundColor: 'rgba(255, 255, 255, 0.1)',
+                '&:hover': { backgroundColor: 'rgba(255, 255, 255, 0.2)' }
+              }}
+            >
+              <Search size={20} />
             </IconButton>
-            <IconButton sx={{ color: '#3B82F6' }}>
-              <Settings size={24} />
+            <IconButton 
+              sx={{ 
+                color: 'white',
+                backgroundColor: 'rgba(255, 255, 255, 0.1)',
+                '&:hover': { backgroundColor: 'rgba(255, 255, 255, 0.2)' }
+              }}
+            >
+              <Settings size={20} />
             </IconButton>
           </Box>
         </Toolbar>
       </AppBar>
 
-      <Container maxWidth="sm" sx={{ pt: 2 }}>
-        {/* Search Bar */}
-        <TextField
-          fullWidth
-          placeholder="البحث عن اسم الطبيب"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          sx={{
-            mb: 3,
-            '& .MuiOutlinedInput-root': {
-              backgroundColor: 'white',
-              borderRadius: 4,
-              height: 48,
-              '& fieldset': { border: '1px solid rgba(59, 130, 246, 0.2)' },
-              '&:hover fieldset': { borderColor: '#3B82F6' },
-              '&.Mui-focused fieldset': { borderColor: '#3B82F6' },
-            }
-          }}
-          InputProps={{
-            startAdornment: (
-              <InputAdornment position="start">
-                <Search size={20} color="#6B7280" />
-              </InputAdornment>
-            ),
-          }}
-        />
+      <Container maxWidth="sm" sx={{ pt: 3 }}>
+        {/* Enhanced Search Bar */}
+        <Box sx={{ mb: 4 }}>
+          <TextField
+            fullWidth
+            placeholder="البحث عن اسم الطبيب، التخصص، أو الموقع..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            sx={{
+              '& .MuiOutlinedInput-root': {
+                backgroundColor: 'white',
+                borderRadius: 3,
+                height: 56,
+                fontSize: '1rem',
+                '& fieldset': { 
+                  border: '2px solid rgba(59, 130, 246, 0.15)',
+                  transition: 'all 0.2s ease'
+                },
+                '&:hover fieldset': { 
+                  borderColor: '#3B82F6',
+                  borderWidth: '2px'
+                },
+                '&.Mui-focused fieldset': { 
+                  borderColor: '#3B82F6',
+                  borderWidth: '2px'
+                },
+                '& input': {
+                  paddingLeft: 3,
+                  paddingRight: 3,
+                }
+              }
+            }}
+            InputProps={{
+              startAdornment: (
+                <InputAdornment position="start" sx={{ ml: 1 }}>
+                  <Search size={22} color="#6B7280" />
+                </InputAdornment>
+              ),
+            }}
+          />
+        </Box>
 
-        {/* Sort By Section */}
-        <Box mb={3}>
-          <Typography variant="body2" color="text.secondary" mb={1.5} fontWeight={500}>
+        {/* Enhanced Sort Section */}
+        <Box mb={4}>
+          <Typography variant="body1" color="#374151" mb={2} fontWeight={600} sx={{ fontSize: '1rem' }}>
             ترتيب حسب
           </Typography>
-          <Box display="flex" gap={1} sx={{ overflowX: 'auto', pb: 1 }}>
+          <Box display="flex" gap={1.5} sx={{ overflowX: 'auto', pb: 1, scrollbarWidth: 'none', '&::-webkit-scrollbar': { display: 'none' } }}>
             {sortOptions.map((option) => (
               <Chip
                 key={option.value}
                 label={option.label}
                 onClick={() => handleSortChange(option.value)}
                 sx={{
-                  backgroundColor: sortBy === option.value ? '#3B82F6' : 'rgba(59, 130, 246, 0.1)',
-                  color: sortBy === option.value ? 'white' : '#3B82F6',
+                  backgroundColor: sortBy === option.value ? option.color : 'white',
+                  color: sortBy === option.value ? 'white' : '#374151',
                   borderRadius: 3,
-                  minWidth: 50,
-                  height: 40,
-                  fontSize: '1rem',
+                  minWidth: 70,
+                  height: 44,
+                  fontSize: '0.875rem',
                   fontWeight: 600,
                   cursor: 'pointer',
                   transition: 'all 0.2s ease',
-                  border: sortBy === option.value ? 'none' : '1px solid rgba(59, 130, 246, 0.2)',
+                  border: sortBy === option.value ? 'none' : '2px solid rgba(0, 0, 0, 0.08)',
+                  boxShadow: sortBy === option.value ? '0 4px 12px rgba(0, 0, 0, 0.15)' : '0 2px 8px rgba(0, 0, 0, 0.06)',
                   '&:hover': {
-                    backgroundColor: sortBy === option.value ? '#2563EB' : 'rgba(59, 130, 246, 0.2)',
-                    transform: 'scale(1.05)',
+                    backgroundColor: sortBy === option.value ? option.color : 'rgba(0, 0, 0, 0.02)',
+                    transform: 'translateY(-2px)',
+                    boxShadow: '0 6px 20px rgba(0, 0, 0, 0.12)',
                   }
                 }}
               />
@@ -641,8 +775,8 @@ export const DoctorsList: React.FC = () => {
           </Box>
         </Box>
 
-        {/* Location Filter Section */}
-        <Box mb={3}>
+        {/* Enhanced Location Filter Section */}
+        <Box mb={4}>
           <Box
             display="flex"
             alignItems="center"
@@ -650,19 +784,31 @@ export const DoctorsList: React.FC = () => {
             onClick={() => setShowLocationFilter(!showLocationFilter)}
             sx={{
               cursor: 'pointer',
-              p: 1.5,
-              borderRadius: 2,
-              backgroundColor: hasLocationFilters ? 'rgba(59, 130, 246, 0.1)' : 'rgba(0, 0, 0, 0.02)',
-              border: hasLocationFilters ? '1px solid rgba(59, 130, 246, 0.3)' : '1px solid rgba(0, 0, 0, 0.1)',
+              p: 2,
+              borderRadius: 3,
+              backgroundColor: hasLocationFilters ? 'rgba(59, 130, 246, 0.08)' : 'white',
+              border: hasLocationFilters ? '2px solid rgba(59, 130, 246, 0.2)' : '2px solid rgba(0, 0, 0, 0.06)',
               transition: 'all 0.2s ease',
               '&:hover': {
-                backgroundColor: hasLocationFilters ? 'rgba(59, 130, 246, 0.15)' : 'rgba(0, 0, 0, 0.05)',
+                backgroundColor: hasLocationFilters ? 'rgba(59, 130, 246, 0.12)' : 'rgba(0, 0, 0, 0.02)',
+                borderColor: hasLocationFilters ? 'rgba(59, 130, 246, 0.3)' : 'rgba(0, 0, 0, 0.1)',
               }
             }}
           >
-            <Box display="flex" alignItems="center" gap={1}>
-              <MapPin size={20} color={hasLocationFilters ? '#3B82F6' : '#6B7280'} />
-              <Typography variant="body2" fontWeight={500} color={hasLocationFilters ? '#3B82F6' : 'text.secondary'}>
+            <Box display="flex" alignItems="center" gap={1.5}>
+              <Box
+                sx={{
+                  backgroundColor: hasLocationFilters ? '#3B82F6' : '#9CA3AF',
+                  borderRadius: 2,
+                  p: 1,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center'
+                }}
+              >
+                <Filter size={18} color="white" />
+              </Box>
+              <Typography variant="body1" fontWeight={600} color={hasLocationFilters ? '#3B82F6' : '#374151'}>
                 فلتر الموقع
               </Typography>
               {hasLocationFilters && (
@@ -672,8 +818,9 @@ export const DoctorsList: React.FC = () => {
                   sx={{
                     backgroundColor: '#3B82F6',
                     color: 'white',
-                    fontSize: '0.7rem',
-                    height: 20
+                    fontSize: '0.75rem',
+                    height: 24,
+                    fontWeight: 600
                   }}
                 />
               )}
@@ -682,16 +829,27 @@ export const DoctorsList: React.FC = () => {
           </Box>
 
           <Collapse in={showLocationFilter}>
-            <Box sx={{ mt: 2, p: 2, backgroundColor: 'rgba(59, 130, 246, 0.05)', borderRadius: 2 }}>
+            <Box sx={{ 
+              mt: 2, 
+              p: 3, 
+              backgroundColor: 'rgba(59, 130, 246, 0.03)', 
+              borderRadius: 3,
+              border: '1px solid rgba(59, 130, 246, 0.1)'
+            }}>
               <Box display="flex" gap={2} flexDirection={{ xs: 'column', sm: 'row' }}>
                 {/* Country Selection */}
                 <FormControl fullWidth size="small">
-                  <InputLabel>الدولة</InputLabel>
+                  <InputLabel sx={{ color: '#6B7280', fontWeight: 500 }}>الدولة</InputLabel>
                   <Select
                     value={selectedCountry}
                     onChange={(e) => handleCountryChange(e.target.value)}
                     label="الدولة"
-                    sx={{ borderRadius: 2 }}
+                    sx={{ 
+                      borderRadius: 2.5,
+                      '& .MuiOutlinedInput-notchedOutline': {
+                        borderColor: 'rgba(0, 0, 0, 0.1)'
+                      }
+                    }}
                   >
                     <MenuItem value="">جميع الدول</MenuItem>
                     {Object.keys(locationData).map((country) => (
@@ -702,12 +860,17 @@ export const DoctorsList: React.FC = () => {
 
                 {/* City Selection */}
                 <FormControl fullWidth size="small" disabled={!selectedCountry}>
-                  <InputLabel>المدينة</InputLabel>
+                  <InputLabel sx={{ color: '#6B7280', fontWeight: 500 }}>المدينة</InputLabel>
                   <Select
                     value={selectedCity}
                     onChange={(e) => handleCityChange(e.target.value)}
                     label="المدينة"
-                    sx={{ borderRadius: 2 }}
+                    sx={{ 
+                      borderRadius: 2.5,
+                      '& .MuiOutlinedInput-notchedOutline': {
+                        borderColor: 'rgba(0, 0, 0, 0.1)'
+                      }
+                    }}
                   >
                     <MenuItem value="">جميع المدن</MenuItem>
                     {availableCities.map((city) => (
@@ -718,12 +881,17 @@ export const DoctorsList: React.FC = () => {
 
                 {/* Village Selection */}
                 <FormControl fullWidth size="small" disabled={!selectedCity}>
-                  <InputLabel>القرية/الحي</InputLabel>
+                  <InputLabel sx={{ color: '#6B7280', fontWeight: 500 }}>القرية/الحي</InputLabel>
                   <Select
                     value={selectedVillage}
                     onChange={(e) => handleVillageChange(e.target.value)}
                     label="القرية/الحي"
-                    sx={{ borderRadius: 2 }}
+                    sx={{ 
+                      borderRadius: 2.5,
+                      '& .MuiOutlinedInput-notchedOutline': {
+                        borderColor: 'rgba(0, 0, 0, 0.1)'
+                      }
+                    }}
                   >
                     <MenuItem value="">جميع القرى</MenuItem>
                     {availableVillages.map((village: string) => (
@@ -735,19 +903,25 @@ export const DoctorsList: React.FC = () => {
 
               {/* Clear Filters Button */}
               {hasLocationFilters && (
-                <Box mt={2} display="flex" justifyContent="center">
+                <Box mt={3} display="flex" justifyContent="center">
                   <Button
                     variant="outlined"
-                    size="small"
+                    size="medium"
                     onClick={clearLocationFilters}
+                    startIcon={<X size={18} />}
                     sx={{
-                      borderRadius: 2,
+                      borderRadius: 2.5,
                       borderColor: '#EF4444',
                       color: '#EF4444',
+                      fontWeight: 600,
+                      px: 3,
+                      py: 1,
                       '&:hover': {
                         borderColor: '#DC2626',
                         backgroundColor: 'rgba(239, 68, 68, 0.05)',
-                      }
+                        transform: 'translateY(-1px)'
+                      },
+                      transition: 'all 0.2s ease'
                     }}
                   >
                     مسح فلاتر الموقع
@@ -760,36 +934,53 @@ export const DoctorsList: React.FC = () => {
 
         {/* Loading State */}
         {isLoading && (
-          <Box display="flex" justifyContent="center" alignItems="center" py={4}>
-            <Typography variant="body1" color="text.secondary">
-              جاري تحميل الأطباء...
-            </Typography>
+          <Box>
+            {[1, 2, 3].map((index) => (
+              <DoctorCardSkeleton key={index} />
+            ))}
           </Box>
         )}
 
         {/* Error State */}
         {error && !isLoading && (
-          <Card sx={{ textAlign: 'center', py: 6, borderRadius: 4, mb: 3 }}>
-            <Typography variant="h6" color="error" mt={2} mb={1}>
-              خطأ في تحميل الأطباء
-            </Typography>
-            <Typography variant="body2" color="text.secondary" mb={3}>
-              {error}
-            </Typography>
-            <Button
-              variant="outlined"
-              onClick={() => fetchDoctors()}
-              sx={{ borderRadius: 2 }}
-            >
-              إعادة المحاولة
-            </Button>
-          </Card>
+          <Fade in={true}>
+            <Card sx={{ 
+              textAlign: 'center', 
+              py: 8, 
+              borderRadius: 3, 
+              mb: 3,
+              backgroundColor: 'white',
+              boxShadow: '0 4px 20px rgba(0, 0, 0, 0.08)'
+            }}>
+              <Box sx={{ color: '#EF4444', mb: 2 }}>
+                <Award size={48} />
+              </Box>
+              <Typography variant="h6" color="#EF4444" mb={2} fontWeight={600}>
+                خطأ في تحميل الأطباء
+              </Typography>
+              <Typography variant="body2" color="#6B7280" mb={4} sx={{ maxWidth: 300, mx: 'auto' }}>
+                {error}
+              </Typography>
+              <Button
+                variant="contained"
+                onClick={() => fetchDoctors()}
+                sx={{ 
+                  borderRadius: 2.5,
+                  backgroundColor: '#3B82F6',
+                  '&:hover': { backgroundColor: '#2563EB' }
+                }}
+              >
+                إعادة المحاولة
+              </Button>
+            </Card>
+          </Fade>
         )}
 
         {/* Results Count */}
         {!isLoading && !error && (
-          <Box mb={2}>
-            <Typography variant="body2" color="text.secondary">
+          <Box mb={3} display="flex" alignItems="center" gap={1}>
+            <Users size={20} color="#6B7280" />
+            <Typography variant="body2" color="#6B7280" fontWeight={500}>
               تم العثور على {sortedAndFilteredDoctors.length} طبيب{sortedAndFilteredDoctors.length !== 1 ? 'اً' : ''}
               {searchQuery && ` لـ "${searchQuery}"`}
             </Typography>
@@ -800,45 +991,69 @@ export const DoctorsList: React.FC = () => {
         {!isLoading && !error && (
           <Box>
             {sortedAndFilteredDoctors.length > 0 ? (
-              sortedAndFilteredDoctors.map((doctor) => (
-                <DoctorCard key={`${doctor.id}-${forceUpdate}`} doctor={doctor} />
+              sortedAndFilteredDoctors.map((doctor, index) => (
+                <DoctorCard key={`${doctor.id}-${forceUpdate}`} doctor={doctor} index={index} />
               ))
             ) : (
-              <Card sx={{ textAlign: 'center', py: 6, borderRadius: 4 }}>
-                <Search size={48} color="#9CA3AF" />
-                <Typography variant="h6" color="text.secondary" mt={2} mb={1}>
-                  لم يتم العثور على أطباء
-                </Typography>
-                <Typography variant="body2" color="text.secondary" mb={3}>
-                  حاول تعديل البحث أو الفلاتر
-                </Typography>
-                <Button
-                  variant="outlined"
-                  onClick={() => {
-                    setSearchQuery('');
-                    setSortBy('A-Z');
-                  }}
-                  sx={{ borderRadius: 2 }}
-                >
-                  مسح الفلاتر
-                </Button>
-              </Card>
+              <Fade in={true}>
+                <Card sx={{ 
+                  textAlign: 'center', 
+                  py: 8, 
+                  borderRadius: 3,
+                  backgroundColor: 'white',
+                  boxShadow: '0 4px 20px rgba(0, 0, 0, 0.08)'
+                }}>
+                  <Box sx={{ color: '#9CA3AF', mb: 3 }}>
+                    <Search size={64} />
+                  </Box>
+                  <Typography variant="h6" color="#374151" mb={2} fontWeight={600}>
+                    لم يتم العثور على أطباء
+                  </Typography>
+                  <Typography variant="body2" color="#6B7280" mb={4} sx={{ maxWidth: 300, mx: 'auto' }}>
+                    حاول تعديل البحث أو الفلاتر للحصول على نتائج أفضل
+                  </Typography>
+                  <Button
+                    variant="contained"
+                    onClick={() => {
+                      setSearchQuery('');
+                      setSortBy('A-Z');
+                      clearLocationFilters();
+                    }}
+                    startIcon={<X size={18} />}
+                    sx={{ 
+                      borderRadius: 2.5,
+                      backgroundColor: '#3B82F6',
+                      '&:hover': { backgroundColor: '#2563EB' }
+                    }}
+                  >
+                    مسح جميع الفلاتر
+                  </Button>
+                </Card>
+              </Fade>
             )}
           </Box>
         )}
       </Container>
 
-      {/* Snackbar for notifications */}
+      {/* Enhanced Snackbar */}
       <Snackbar
         open={snackbar.open}
-        autoHideDuration={6000}
+        autoHideDuration={4000}
         onClose={() => setSnackbar({ ...snackbar, open: false })}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+        TransitionComponent={Fade}
       >
         <Alert
           onClose={() => setSnackbar({ ...snackbar, open: false })}
           severity={snackbar.severity}
-          sx={{ width: '100%' }}
+          sx={{ 
+            width: '100%',
+            borderRadius: 2.5,
+            fontWeight: 600,
+            '& .MuiAlert-icon': {
+              fontSize: '1.25rem'
+            }
+          }}
         >
           {snackbar.message}
         </Alert>

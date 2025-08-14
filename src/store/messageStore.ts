@@ -152,7 +152,7 @@ export const useMessageStore = create<MessageStore>((set, get) => ({
     const { selectedChat, setError, setLoading } = get();
     const { user } = useAuthStore.getState();
 
-    console.log('sendMessage called with:', { text, selectedChat, userId: user?.id });
+    //console.log('sendMessage called with:', { text, selectedChat, userId: user?.id });
 
     if (!selectedChat || !user?.id) {
       setError('No chat selected or user not authenticated');
@@ -165,7 +165,7 @@ export const useMessageStore = create<MessageStore>((set, get) => ({
     try {
       // Parse chat IDs
       const parts = selectedChat.split('-');
-      console.log('Selected chat parts:', parts);
+      //console.log('Selected chat parts:', parts);
       
       if (parts.length < 10) {
         throw new Error(`Invalid chat ID format: ${selectedChat}`);
@@ -174,7 +174,7 @@ export const useMessageStore = create<MessageStore>((set, get) => ({
       const patientId = parts.slice(0, 5).join('-');
       const doctorId = parts.slice(5, 10).join('-');
       
-      console.log('Parsed IDs:', { patientId, doctorId });
+      //console.log('Parsed IDs:', { patientId, doctorId });
 
       // Create message object
       const messageData = {
@@ -192,7 +192,7 @@ export const useMessageStore = create<MessageStore>((set, get) => ({
         type: 'text',
       });
 
-      console.log('SendMessage API response:', response);
+      //console.log('SendMessage API response:', response);
 
       // Check if response has the expected structure
       const messageId = response?.data?.id || response?.id;
@@ -222,7 +222,7 @@ export const useMessageStore = create<MessageStore>((set, get) => ({
         );
         
         if (messageExists) {
-          console.log('Message already exists, skipping duplicate:', newMessage.id);
+          //console.log('Message already exists, skipping duplicate:', newMessage.id);
           return state;
         }
 
@@ -306,7 +306,7 @@ export const useMessageStore = create<MessageStore>((set, get) => ({
           const messageExists = existingMessages.some(msg => msg.id === message.id);
           
           if (messageExists) {
-            console.log('Message already exists, skipping duplicate:', message.id);
+            //console.log('Message already exists, skipping duplicate:', message.id);
             return state;
           }
 

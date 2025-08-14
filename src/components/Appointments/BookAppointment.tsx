@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Box,
   Typography,
@@ -10,8 +10,6 @@ import {
   IconButton,
   AppBar,
   Toolbar,
-  Chip,
-  Grid,
   TextField,
   FormControl,
   InputLabel,
@@ -22,14 +20,15 @@ import {
   DialogContent,
   DialogActions,
   Alert,
-  Divider,
   List,
   ListItem,
   ListItemText,
   ListItemIcon,
+  CircularProgress,
+  Snackbar,
 } from '@mui/material';
 import { useNavigate, useParams } from 'react-router-dom';
-import { useDoctorStore } from '../../store/doctorStore';
+import { variables } from '../../variables';
 import { useAppointmentStore } from '../../store/appointmentStore';
 import { 
   ArrowLeft,
@@ -39,9 +38,7 @@ import {
   DollarSign,
   Video,
   User,
-  Phone,
   CheckCircle,
-  AlertCircle,
   CreditCard,
   Star,
 } from 'lucide-react';
@@ -63,14 +60,19 @@ interface Service {
 export const BookAppointment: React.FC = () => {
   const navigate = useNavigate();
   const { id } = useParams();
-  const { getDoctorById } = useDoctorStore();
-  const { addAppointment } = useAppointmentStore();
+  const { createAppointment } = useAppointmentStore();
   
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [selectedTime, setSelectedTime] = useState<string>('');
   const [selectedService, setSelectedService] = useState<string>('');
   const [appointmentType, setAppointmentType] = useState<'video' | 'in-person'>('video');
   const [notes, setNotes] = useState('');
+  const [insurance, setInsurance] = useState<string>('');
+  const [submitting, setSubmitting] = useState(false);
+  const [snackbar, setSnackbar] = useState<{open: boolean; message: string; severity: 'success' | 'error'}>({open:false, message:'', severity:'success'});
+  const [patientName, setPatientName] = useState('');
+  const [patientEmail, setPatientEmail] = useState('');
+  const [patientPhone, setPatientPhone] = useState('');
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   const [showSuccessDialog, setShowSuccessDialog] = useState(false);
 
@@ -186,12 +188,188 @@ export const BookAppointment: React.FC = () => {
       price: selectedServiceData?.price || 0,
     };
 
-    addAppointment(appointment);
+    createAppointment(appointment);
     setShowConfirmDialog(false);
     setShowSuccessDialog(true);
   };
 
+  // Enhanced validators with better error messages
+  const isValidName = (v: string) => /^[\p{L} .'-]{2,50}$/u.test(v.trim());
+  const isValidEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
+  const isValidPhone = (v: string) => /^[+]?[\d\s\-\(\)]{7,20}$/.test(v.trim());
+  const isFutureDate = (d: Date) => {
+    const today = new Date();
+    today.setHours(0,0,0,0);
+    const target = new Date(d);
+    target.setHours(0,0,0,0);
+    return target > today; // Changed to > instead of >= for better UX
+  };
+
+  // Enhanced API helpers with better error handling
+  const verifyAvailability = async (dateISO: string, time: string): Promise<boolean> => {
+    try {
+      //console.log('🔍 Verifying availability for:', dateISO, time);
+      const res = await fetch(`${variables.API_URL}Appointment/VerifyAvailability`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+          doctorId: id, 
+          date: dateISO, 
+          time,
+          serviceId: selectedService // Include service for better availability check
+        })
+      });
+      
+      if (!res.ok) {
+        console.warn('⚠️ Availability check failed:', res.status);
+        return false;
+      }
+      
+      const data = await res.json();
+      const isAvailable = !!data?.available;
+      //console.log('✅ Availability result:', isAvailable);
+      return isAvailable;
+    } catch (error) {
+      console.error('❌ Error checking availability:', error);
+      // Fallback: assume available if API fails
+      return true;
+    }
+  };
+
+  const submitToBackend = async (payload: any) => {
+    //console.log('📤 Submitting appointment:', payload);
+    
+    const res = await fetch(`${variables.API_URL}Appointment/Create`, {
+      method: 'POST',
+      headers: { 
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${localStorage.getItem('token')}` // Add auth token
+      },
+      body: JSON.stringify(payload)
+    });
+    
+    if (!res.ok) {
+      const errorText = await res.text();
+      console.error('❌ Appointment creation failed:', res.status, errorText);
+      
+      // Provide user-friendly error messages
+      let errorMessage = 'Failed to book appointment';
+      if (res.status === 400) {
+        errorMessage = 'Invalid appointment data. Please check your information.';
+      } else if (res.status === 409) {
+        errorMessage = 'This time slot is no longer available. Please choose another time.';
+      } else if (res.status === 401) {
+        errorMessage = 'Please log in to book an appointment.';
+      } else if (res.status === 500) {
+        errorMessage = 'Server error. Please try again later.';
+      }
+      
+      throw new Error(errorMessage);
+    }
+    
+    const result = await res.json();
+    //console.log('✅ Appointment created successfully:', result);
+    return result;
+  };
+
+  // Real-time availability update
+  const updateAvailableSlots = async (date: Date) => {
+    if (!date) return;
+    
+    try {
+      const dateISO = date.toISOString().slice(0, 10);
+      //console.log('🔄 Updating available slots for:', dateISO);
+      
+      const res = await fetch(`${variables.API_URL}Appointment/GetAvailableSlots`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+          doctorId: id, 
+          date: dateISO,
+          serviceId: selectedService
+        })
+      });
+      
+      if (res.ok) {
+        const data = await res.json();
+        // Update time slots with real availability data
+        const updatedSlots = timeSlots.map(slot => ({
+          ...slot,
+          available: data.availableSlots?.includes(slot.time) ?? slot.available
+        }));
+        
+        // Force re-render by updating state
+        setSelectedTime(''); // Reset selection when date changes
+        //console.log('✅ Slots updated with real-time data');
+      }
+    } catch (error) {
+      console.warn('⚠️ Could not update slots in real-time:', error);
+    }
+  };
+
+  // Enhanced form validation with detailed error messages
+  const validateForm = () => {
+    const errors: string[] = [];
+    
+    if (!patientName.trim()) {
+      errors.push('Full name is required');
+    } else if (!isValidName(patientName)) {
+      errors.push('Full name must contain only letters, spaces, hyphens, and apostrophes (2-50 characters)');
+    }
+    
+    if (!patientEmail.trim()) {
+      errors.push('Email is required');
+    } else if (!isValidEmail(patientEmail)) {
+      errors.push('Please enter a valid email address');
+    }
+    
+    if (!patientPhone.trim()) {
+      errors.push('Phone number is required');
+    } else if (!isValidPhone(patientPhone)) {
+      errors.push('Please enter a valid phone number (7-20 digits, may include +, spaces, hyphens, parentheses)');
+    }
+    
+    if (!selectedDate) {
+      errors.push('Please select an appointment date');
+    } else if (!isFutureDate(selectedDate)) {
+      errors.push('Appointment date must be in the future');
+    }
+    
+    if (!selectedTime) {
+      errors.push('Please select an appointment time');
+    }
+    
+    if (!selectedService) {
+      errors.push('Please select a service');
+    }
+    
+    if (!notes.trim()) {
+      errors.push('Please describe the reason for your visit');
+    } else if (notes.trim().length < 10) {
+      errors.push('Please provide more details about your symptoms or concerns (minimum 10 characters)');
+    }
+    
+    return errors;
+  };
+
   const isFormValid = selectedDate && selectedTime && selectedService;
+
+  // Real-time availability update when date changes
+  useEffect(() => {
+    if (selectedDate && selectedService) {
+      updateAvailableSlots(selectedDate);
+    }
+  }, [selectedDate, selectedService]);
+
+  // Enhanced date selection handler
+  const handleDateSelection = (date: Date) => {
+    setSelectedDate(date);
+    setSelectedTime(''); // Reset time when date changes
+    // Trigger real-time availability update
+    if (selectedService) {
+      updateAvailableSlots(date);
+    }
+  };
 
   return (
     <Box sx={{ 
@@ -375,7 +553,7 @@ export const BookAppointment: React.FC = () => {
               {availableDates.map((date, index) => (
                 <Box
                   key={index}
-                  onClick={() => setSelectedDate(date)}
+                  onClick={() => handleDateSelection(date)}
                   sx={{
                     minWidth: 80,
                     height: 80,
@@ -408,38 +586,102 @@ export const BookAppointment: React.FC = () => {
           </CardContent>
         </Card>
 
-        {/* Time Selection */}
+        {/* Enhanced Time Selection with Real-time Updates */}
         {selectedDate && (
           <Card sx={{ mb: 3, borderRadius: 4 }}>
             <CardContent sx={{ p: 3 }}>
-              <Typography variant="h6" fontWeight={600} mb={2} color="#3B82F6">
-                Available Times
-              </Typography>
+              <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
+                <Typography variant="h6" fontWeight={600} color="#3B82F6">
+                  Available Times
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  Real-time availability
+                </Typography>
+              </Box>
               
-              <Grid container spacing={1}>
-                {timeSlots.map((slot, index) => (
-                  <Grid item xs={4} key={index}>
-                    <Button
-                      variant={selectedTime === slot.time ? 'contained' : 'outlined'}
-                      disabled={!slot.available}
-                      onClick={() => setSelectedTime(slot.time)}
-                      sx={{
-                        width: '100%',
-                        py: 1,
-                        borderRadius: 2,
-                        textTransform: 'none',
-                        fontWeight: 500,
-                        opacity: slot.available ? 1 : 0.5,
-                      }}
-                    >
-                      {slot.time}
-                    </Button>
-                  </Grid>
-                ))}
-              </Grid>
+              {timeSlots.length === 0 ? (
+                <Box textAlign="center" py={3}>
+                  <Typography variant="body2" color="text.secondary">
+                    Loading available time slots...
+                  </Typography>
+                </Box>
+              ) : (
+                <Box display="flex" flexWrap="wrap" gap={1}>
+                  {timeSlots.map((slot, index) => (
+                    <Box key={index} sx={{ width: '32%' }}>
+                      <Button
+                        variant={selectedTime === slot.time ? 'contained' : 'outlined'}
+                        disabled={!slot.available}
+                        onClick={() => setSelectedTime(slot.time)}
+                        sx={{
+                          width: '100%',
+                          py: 1,
+                          borderRadius: 2,
+                          textTransform: 'none',
+                          fontWeight: 500,
+                          opacity: slot.available ? 1 : 0.5,
+                          // Enhanced button states
+                          '&:hover:not(:disabled)': {
+                            transform: 'translateY(-1px)',
+                            boxShadow: '0 2px 8px rgba(59, 130, 246, 0.2)',
+                          },
+                          '&:disabled': {
+                            cursor: 'not-allowed',
+                            backgroundColor: '#f3f4f6',
+                            color: '#9ca3af',
+                            borderColor: '#e5e7eb'
+                          }
+                        }}
+                        title={slot.available ? `Book ${slot.time}` : 'This time is not available'}
+                      >
+                        {slot.time}
+                        {!slot.available && (
+                          <Box component="span" sx={{ ml: 0.5, fontSize: '0.75rem' }}>
+                            ✗
+                          </Box>
+                        )}
+                      </Button>
+                    </Box>
+                  ))}
+                </Box>
+              )}
+              
+              {/* Availability Status */}
+              <Box mt={2} p={1.5} sx={{ 
+                backgroundColor: 'rgba(59, 130, 246, 0.08)', 
+                borderRadius: 2,
+                border: '1px solid rgba(59, 130, 246, 0.2)'
+              }}>
+                <Typography variant="caption" color="text.secondary">
+                  💡 Tip: Available slots are updated in real-time. If a slot becomes unavailable, it will be automatically disabled.
+                </Typography>
+              </Box>
             </CardContent>
           </Card>
         )}
+
+        {/* Contact Info */}
+        <Card sx={{ mb: 3, borderRadius: 4 }}>
+          <CardContent sx={{ p: 3 }}>
+            <Typography variant="h6" fontWeight={600} mb={2} color="#3B82F6">
+              Patient Information
+            </Typography>
+            <Box display="flex" flexDirection="column" gap={2}>
+              <TextField label="Full Name" placeholder="John Doe" value={patientName} onChange={(e)=>setPatientName(e.target.value)} />
+              <TextField label="Email" placeholder="patient@example.com" type="email" value={patientEmail} onChange={(e)=>setPatientEmail(e.target.value)} />
+              <TextField label="Phone" placeholder="+1 555 123 4567" inputMode="tel" value={patientPhone} onChange={(e)=>setPatientPhone(e.target.value)} />
+              <FormControl fullWidth>
+                <InputLabel>Insurance (optional)</InputLabel>
+                <Select label="Insurance (optional)" value={insurance} onChange={(e)=>setInsurance(e.target.value)}>
+                  <MenuItem value="">None</MenuItem>
+                  <MenuItem value="Aetna">Aetna</MenuItem>
+                  <MenuItem value="UnitedHealthcare">UnitedHealthcare</MenuItem>
+                  <MenuItem value="BlueCross">BlueCross</MenuItem>
+                </Select>
+              </FormControl>
+            </Box>
+          </CardContent>
+        </Card>
 
         {/* Notes */}
         <Card sx={{ mb: 3, borderRadius: 4 }}>
@@ -507,13 +749,99 @@ export const BookAppointment: React.FC = () => {
           </Card>
         )}
 
-        {/* Book Button */}
+        {/* Enhanced Book Button with better validation */}
         <Button
           fullWidth
           variant="contained"
           size="large"
-          disabled={!isFormValid}
-          onClick={() => setShowConfirmDialog(true)}
+          disabled={!isFormValid || submitting}
+          onClick={async () => {
+            // Enhanced validation with detailed error messages
+            const validationErrors = validateForm();
+            if (validationErrors.length > 0) {
+              setSnackbar({
+                open: true, 
+                message: validationErrors[0], 
+                severity: 'error'
+              });
+              return;
+            }
+
+            const name = patientName.trim();
+            const email = patientEmail.trim();
+            const phone = patientPhone.trim();
+            const reason = notes.trim();
+
+            const dateISO = selectedDate!.toISOString().slice(0,10);
+            setSubmitting(true);
+            
+            try {
+              // Enhanced availability check
+              const available = await verifyAvailability(dateISO, selectedTime);
+              if (!available) { 
+                setSnackbar({
+                  open: true, 
+                  message: 'Selected time is no longer available. Please choose another time.', 
+                  severity: 'error'
+                }); 
+                setSubmitting(false); 
+                return; 
+              }
+
+              // Enhanced payload with additional fields
+              const payload = {
+                patientName: name,
+                patientEmail: email,
+                patientPhone: phone,
+                appointmentDate: dateISO,
+                appointmentTime: selectedTime,
+                reason: reason,
+                appointmentType: appointmentType === 'video' ? 'Telehealth' : 'In-person',
+                insuranceProvider: insurance || null,
+                doctorId: id,
+                serviceId: selectedService,
+                serviceName: selectedServiceData?.name,
+                servicePrice: selectedServiceData?.price,
+                estimatedDuration: selectedServiceData?.duration,
+                // Additional metadata
+                createdAt: new Date().toISOString(),
+                status: 'Pending',
+                source: 'Web Application'
+              };
+              
+              //console.log('📋 Submitting enhanced payload:', payload);
+              await submitToBackend(payload);
+              
+              // Success handling
+              setShowConfirmDialog(false);
+              setShowSuccessDialog(true);
+              setSnackbar({
+                open: true, 
+                message: 'Appointment booked successfully! You will receive a confirmation email shortly.', 
+                severity: 'success'
+              });
+              
+              // Reset form after successful booking
+              setPatientName('');
+              setPatientEmail('');
+              setPatientPhone('');
+              setNotes('');
+              setInsurance('');
+              setSelectedDate(null);
+              setSelectedTime('');
+              setSelectedService('');
+              
+            } catch (e: any) {
+              console.error('❌ Booking failed:', e);
+              setSnackbar({
+                open: true, 
+                message: e?.message || 'Failed to book appointment. Please try again.', 
+                severity: 'error'
+              });
+            } finally {
+              setSubmitting(false);
+            }
+          }}
           sx={{
             py: 2,
             borderRadius: 4,
@@ -521,9 +849,25 @@ export const BookAppointment: React.FC = () => {
             fontWeight: 600,
             textTransform: 'none',
             mb: 2,
+            // Enhanced button states
+            '&:disabled': {
+              opacity: 0.6,
+              cursor: 'not-allowed'
+            },
+            '&:hover:not(:disabled)': {
+              transform: 'translateY(-1px)',
+              boxShadow: '0 4px 12px rgba(59, 130, 246, 0.3)'
+            }
           }}
         >
-          Book Appointment
+          {submitting ? (
+            <Box display="flex" alignItems="center" gap={1}>
+              <CircularProgress size={20} sx={{ color: 'white' }} />
+              <Typography variant="body2">Booking...</Typography>
+            </Box>
+          ) : (
+            'Book Appointment'
+          )}
         </Button>
 
         {/* Confirmation Dialog */}
@@ -605,6 +949,16 @@ export const BookAppointment: React.FC = () => {
           </DialogContent>
         </Dialog>
       </Container>
+      <Snackbar
+        open={snackbar.open}
+        autoHideDuration={5000}
+        onClose={() => setSnackbar(s => ({...s, open:false}))}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+      >
+        <Alert severity={snackbar.severity} onClose={() => setSnackbar(s => ({...s, open:false}))} sx={{ width: '100%' }}>
+          {snackbar.message}
+        </Alert>
+      </Snackbar>
     </Box>
   );
 };

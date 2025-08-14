@@ -43,7 +43,7 @@ export const useAuthStore = create<AuthState>((set) => ({
     set({ isLoading: true });
     try {
       const result = await apiService.register(data);
-      console.log('✅ Registration successful:', result.message);
+      //console.log('✅ Registration successful:', result.message);
     } catch (error) {
       console.error('❌ Error during registration:', error);
       throw error;
@@ -59,16 +59,16 @@ export const useAuthStore = create<AuthState>((set) => ({
 
       // حفظ التوكن وبيانات المستخدم
       if (result.token && result.user) {
-        console.log('Login response from backend:', result);
-        console.log('User object:', result.user);
-        console.log('User ID:', result.user.id);
+        //console.log('Login response from backend:', result);
+        //console.log('User object:', result.user);
+        //console.log('User ID:', result.user.id);
         localStorage.setItem('token', result.token);
         localStorage.setItem('user', JSON.stringify(result.user));
         set({ isAuthenticated: true, token: result.token, user: result.user });
       } else {
         throw new Error('No token or user returned from server');
       }
-      console.log('✅ Login successful:', result);
+      //console.log('✅ Login successful:', result);
     } catch (error) {
       localStorage.removeItem('token');
       localStorage.removeItem('user');

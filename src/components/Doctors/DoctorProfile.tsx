@@ -362,7 +362,7 @@ export const DoctorProfile: React.FC = () => {
           <Button
             variant="contained"
             size="small"
-            onClick={() => setShowBookingDialog(true)}
+            onClick={() => navigate(`/doctors/${id}/book`)}
             sx={{
               backgroundColor: '#3B82F6',
               borderRadius: 2,
@@ -371,7 +371,7 @@ export const DoctorProfile: React.FC = () => {
               '&:hover': { backgroundColor: '#2563EB' }
             }}
           >
-            Book Now
+            Book 
           </Button>
         </Box>
       </CardContent>
@@ -556,7 +556,7 @@ export const DoctorProfile: React.FC = () => {
                   <Button
                     variant="outlined"
                     startIcon={<Calendar size={18} />}
-                    onClick={() => setShowBookingDialog(true)}
+                    onClick={() => navigate(`/doctors/${id}/book`)}
                     sx={{
                       borderColor: '#3B82F6',
                       color: '#3B82F6',

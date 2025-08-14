@@ -10,12 +10,12 @@ class ApiService {
     const { auth = true, json = false } = opts;
     const token = localStorage.getItem('token');
 
-    // TODO: Remove console.log statements in production
-    console.log('apiService: getHeaders called with auth =', auth);
-    console.log('apiService: token exists =', !!token);
+    // TODO: Remove //console.log statements in production
+    //console.log('apiService: getHeaders called with auth =', auth);
+    //console.log('apiService: token exists =', !!token);
     if (token) {
-      console.log('apiService: token length =', token.length);
-      console.log('apiService: token starts with =', token.substring(0, 20) + '...');
+      //console.log('apiService: token length =', token.length);
+      //console.log('apiService: token starts with =', token.substring(0, 20) + '...');
     }
 
     const headers: Record<string, string> = {
@@ -28,18 +28,18 @@ class ApiService {
 
     if (auth && token) {
       headers['Authorization'] = `Bearer ${token}`;
-      console.log('apiService: Authorization header added');
+      //console.log('apiService: Authorization header added');
     } else if (auth && !token) {
       console.warn('apiService: Auth required but no token found');
     }
 
-    console.log('apiService: final headers =', headers);
+    //console.log('apiService: final headers =', headers);
     return headers;
   }
 
   private async handleResponse<T>(response: Response): Promise<T> {
-    // TODO: Remove console.log statements in production
-    console.log('apiService: handleResponse called with status =', response.status);
+    // TODO: Remove //console.log statements in production
+    //console.log('apiService: handleResponse called with status =', response.status);
     
     if (!response.ok) {
       // قد تكون الاستجابة ليست JSON (500 غالباً)
@@ -51,28 +51,28 @@ class ApiService {
     }
     
     // Log response headers for debugging
-    console.log('apiService: response headers =', Object.fromEntries(response.headers.entries()));
+    //console.log('apiService: response headers =', Object.fromEntries(response.headers.entries()));
     
     try {
       // First try to get the response as text to see what we're getting
       const responseText = await response.text();
-      console.log('apiService: response text =', responseText);
+      //console.log('apiService: response text =', responseText);
       
       if (!responseText) {
-        console.log('apiService: Empty response, returning empty object');
+        //console.log('apiService: Empty response, returning empty object');
         return {} as T;
       }
       
       // Try to parse as JSON
       const data = JSON.parse(responseText);
-      console.log('apiService: response data =', data);
-      console.log('API Response data:', data);
+      //console.log('apiService: response data =', data);
+      //console.log('API Response data:', data);
       return data;
     } catch (error) {
       console.error('apiService: Error parsing JSON response:', error);
       // If response is empty or not JSON, return empty object for void methods
       if (response.status === 200) {
-        console.log('apiService: Returning empty object for successful void response');
+        //console.log('apiService: Returning empty object for successful void response');
         return {} as T;
       }
       throw new Error('Invalid JSON response from server');
@@ -92,9 +92,9 @@ class ApiService {
   }
 
   async getAppointmentsByStatus(patientId: string, status: string): Promise<Appointment[]> {
-    console.log('xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx status');
-    console.log(status);
-    console.log('xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx status');
+    //console.log('xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx status');
+    //console.log(status);
+    //console.log('xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx status');
     const response = await fetch(
     
       `${API_BASE_URL}/Appointment/GetByPatientAndStatus/${patientId}/${status}`,
@@ -387,9 +387,9 @@ class ApiService {
 
   // ===== Favorites =====
   async getUserFavorites(patientId: string): Promise<any[]> {
-    // TODO: Remove console.log statements in production
-    console.log('apiService: getUserFavorites called with patientId =', patientId);
-    console.log('apiService: API_BASE_URL =', API_BASE_URL);
+    // TODO: Remove //console.log statements in production
+    //console.log('apiService: getUserFavorites called with patientId =', patientId);
+    //console.log('apiService: API_BASE_URL =', API_BASE_URL);
     
     if (!patientId) {
       console.error('apiService: No patientId provided');
@@ -403,17 +403,17 @@ class ApiService {
     }
     
     const headers = this.getHeaders({ auth: true, json: false });
-    console.log('apiService: headers =', headers);
+    //console.log('apiService: headers =', headers);
     
     const url = `${API_BASE_URL}/Favorite/GetUserFavorites/${patientId}`;
-    console.log('apiService: request URL =', url);
+    //console.log('apiService: request URL =', url);
     
     const response = await fetch(url, {
       headers,
     });
     
-    console.log('apiService: response status =', response.status);
-    console.log('apiService: response ok =', response.ok);
+    //console.log('apiService: response status =', response.status);
+    //console.log('apiService: response ok =', response.ok);
     
     return this.handleResponse<any[]>(response);
   }
@@ -492,7 +492,7 @@ class ApiService {
     }
     
     const url = `${API_BASE_URL}/Message/GetUserChats/${userId}`;
-    console.log('API Call - getUserChats URL:', url);
+    //console.log('API Call - getUserChats URL:', url);
     
     const response = await fetch(url, {
       headers: this.getHeaders({ auth: true, json: false }),
@@ -504,13 +504,13 @@ class ApiService {
     if (!patientId || !doctorId) {
       throw new Error('Patient ID and Doctor ID are required');
     }
-    console.log('patientId', patientId);
-    console.log('doctorId', doctorId);
+    //console.log('patientId', patientId);
+    //console.log('doctorId', doctorId);
     
     const url = `${API_BASE_URL}/Message/GetChatMessages/${patientId}/${doctorId}`;
-    console.log('API Call - getChatMessages URL:', url);
-    console.log('API Call - patientId length:', patientId.length);
-    console.log('API Call - doctorId length:', doctorId.length);
+    //console.log('API Call - getChatMessages URL:', url);
+    //console.log('API Call - patientId length:', patientId.length);
+    //console.log('API Call - doctorId length:', doctorId.length);
     
     const response = await fetch(url, {
       headers: this.getHeaders({ auth: true, json: false }),
@@ -539,8 +539,8 @@ class ApiService {
       fileName: messageData.fileName
     };
     
-    console.log('SendMessage - request body:', requestBody);
-    console.log('SendMessage - JSON stringified:', JSON.stringify(requestBody));
+    //console.log('SendMessage - request body:', requestBody);
+    //console.log('SendMessage - JSON stringified:', JSON.stringify(requestBody));
     
     const response = await fetch(`${API_BASE_URL}/Message/SendMessage`, {
       method: 'POST',
@@ -554,13 +554,13 @@ class ApiService {
     if (!patientId || !doctorId) {
       throw new Error('Patient ID and Doctor ID are required');
     }
-    console.log('patientId', patientId);
-    console.log('doctorId', doctorId);
+    //console.log('patientId', patientId);
+    //console.log('doctorId', doctorId);
     
     const url = `${API_BASE_URL}/Message/MarkAsRead/${patientId}/${doctorId}`;
-    console.log('API Call - markAsRead URL:', url);
-    console.log('API Call - markAsRead patientId length:', patientId.length);
-    console.log('API Call - markAsRead doctorId length:', doctorId.length);
+    //console.log('API Call - markAsRead URL:', url);
+    //console.log('API Call - markAsRead patientId length:', patientId.length);
+    //console.log('API Call - markAsRead doctorId length:', doctorId.length);
     
     const response = await fetch(url, {
       method: 'PUT',

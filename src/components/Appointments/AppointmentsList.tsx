@@ -126,9 +126,9 @@ export const AppointmentsList: React.FC = () => {
 
   const filteredAppointments = getFilteredAppointments();
   
-  console.log('AppointmentsList - all appointments:', appointments);
-  console.log('AppointmentsList - filtered appointments:', filteredAppointments);
-  console.log('AppointmentsList - activeTab:', activeTab);
+  //console.log('AppointmentsList - all appointments:', appointments);
+  //console.log('AppointmentsList - filtered appointments:', filteredAppointments);
+  //console.log('AppointmentsList - activeTab:', activeTab);
 
   const AppointmentCard = ({ appointment }: { appointment: any }) => (
     <Card 
@@ -361,7 +361,7 @@ export const AppointmentsList: React.FC = () => {
                   <Button
                     variant="contained"
                     size="small"
-                    onClick={() => navigate('/book-appointment')}
+                    onClick={() => navigate('/doctors')}
                     sx={{
                       borderRadius: 3,
                       textTransform: 'none',

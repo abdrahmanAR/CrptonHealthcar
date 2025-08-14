@@ -160,7 +160,22 @@ export const useDoctorStore = create<DoctorState>((set, get) => ({
       // تحديث حالة المفضلة لجميع الأطباء
       await get().updateDoctorsFavoriteStatus();
     } catch (error) {
-      set({ error: error instanceof Error ? error.message : 'Failed to fetch doctors', isLoading: false });
+      console.error('Error fetching doctors:', error);
+      let errorMessage = 'Failed to fetch doctors';
+      
+      if (error instanceof Error) {
+        if (error.message.includes('timeout')) {
+          errorMessage = 'انتهت مهلة الطلب - استغرق الخادم وقتاً طويلاً للرد';
+        } else if (error.message.includes('Network error')) {
+          errorMessage = 'خطأ في الشبكة - لا يمكن الاتصال بالخادم';
+        } else if (error.message.includes('500')) {
+          errorMessage = 'خطأ في الخادم - يرجى المحاولة لاحقاً';
+        } else {
+          errorMessage = error.message;
+        }
+      }
+      
+      set({ error: errorMessage, isLoading: false });
     }
   },
 
@@ -170,7 +185,7 @@ export const useDoctorStore = create<DoctorState>((set, get) => ({
     const user = JSON.parse(localStorage.getItem('user') || '{}');
     
     if (!token || !user.id) {
-      console.log('No token or user ID, skipping favorite status update');
+      //console.log('No token or user ID, skipping favorite status update');
       return;
     }
 
@@ -187,7 +202,7 @@ export const useDoctorStore = create<DoctorState>((set, get) => ({
         }))
       }));
       
-      console.log('Updated favorite status for all doctors');
+      //console.log('Updated favorite status for all doctors');
     } catch (error) {
       console.error('Error updating favorite status:', error);
     }
@@ -195,8 +210,8 @@ export const useDoctorStore = create<DoctorState>((set, get) => ({
 
   // Favorites API Actions
   fetchUserFavorites: async (patientId: string) => {
-    // TODO: Remove console.log statements in production
-    console.log('doctorStore: fetchUserFavorites called with patientId =', patientId);
+    // TODO: Remove //console.log statements in production
+    //console.log('doctorStore: fetchUserFavorites called with patientId =', patientId);
     
     if (!patientId) {
       console.error('doctorStore: No patientId provided');
@@ -208,7 +223,7 @@ export const useDoctorStore = create<DoctorState>((set, get) => ({
     try {
       // التحقق من وجود التوكن
       const token = localStorage.getItem('token');
-      console.log('doctorStore: token exists =', !!token);
+      //console.log('doctorStore: token exists =', !!token);
       
       if (!token) {
         console.error('doctorStore: No token found');
@@ -217,7 +232,7 @@ export const useDoctorStore = create<DoctorState>((set, get) => ({
       }
       
       const favoritesData = await apiService.getUserFavorites(patientId);
-      console.log('Favorites data received:', favoritesData);
+      //console.log('Favorites data received:', favoritesData);
       
       const transformedFavorites: Doctor[] = favoritesData.map((favorite: any) => ({
         id: favorite.doctor.id,
@@ -266,7 +281,7 @@ export const useDoctorStore = create<DoctorState>((set, get) => ({
           doctor.id === doctorId ? { ...doctor, isFavorite: true } : doctor
         ),
       }));
-      console.log('Added to favorites:', doctorId);
+      //console.log('Added to favorites:', doctorId);
     } catch (error) {
       console.error('Error adding to favorites:', error);
       set({ error: error instanceof Error ? error.message : 'Failed to add to favorites' });
@@ -288,7 +303,7 @@ export const useDoctorStore = create<DoctorState>((set, get) => ({
         ),
         favorites: state.favorites.filter((doctor) => doctor.id !== doctorId),
       }));
-      console.log('Removed from favorites:', doctorId);
+      //console.log('Removed from favorites:', doctorId);
     } catch (error) {
       console.error('Error removing from favorites:', error);
       set({ error: error instanceof Error ? error.message : 'Failed to remove from favorites' });
@@ -351,7 +366,22 @@ export const useDoctorStore = create<DoctorState>((set, get) => ({
       // تحديث حالة المفضلة لجميع الأطباء
       await get().updateDoctorsFavoriteStatus();
     } catch (error) {
-      set({ error: error instanceof Error ? error.message : 'Failed to fetch doctors', isLoading: false });
+      console.error('Error fetching doctors by location:', error);
+      let errorMessage = 'Failed to fetch doctors';
+      
+      if (error instanceof Error) {
+        if (error.message.includes('timeout')) {
+          errorMessage = 'انتهت مهلة الطلب - استغرق الخادم وقتاً طويلاً للرد';
+        } else if (error.message.includes('Network error')) {
+          errorMessage = 'خطأ في الشبكة - لا يمكن الاتصال بالخادم';
+        } else if (error.message.includes('500')) {
+          errorMessage = 'خطأ في الخادم - يرجى المحاولة لاحقاً';
+        } else {
+          errorMessage = error.message;
+        }
+      }
+      
+      set({ error: errorMessage, isLoading: false });
     }
   },
 

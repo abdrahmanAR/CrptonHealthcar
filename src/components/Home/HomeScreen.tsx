@@ -140,7 +140,7 @@ export const HomeScreen: React.FC = () => {
 
   const weekDates = useMemo(() => generateWeekDates(), [selectedDate]);
 
-  console.log('appointments', appointments);
+  //console.log('appointments', appointments);
 
   const getAppointmentsForDay = (date: Date) => {
     return appointments.filter(apt => {
@@ -162,8 +162,8 @@ export const HomeScreen: React.FC = () => {
 
   // no status-based visuals in the timeline; pills are uniform like the reference
 
-  console.log('dayAppointments for selected date:', dayAppointments);
-  console.log('selectedDate:', selectedDate);
+  //console.log('dayAppointments for selected date:', dayAppointments);
+  //console.log('selectedDate:', selectedDate);
 
 
   /* const [departments, setDepartments] = useState([]);
@@ -201,7 +201,7 @@ export const HomeScreen: React.FC = () => {
   useEffect(() => {
     refreshDoctors();
   }, []);
- // console.log('showDoctor', showDoctor);
+ // //console.log('showDoctor', showDoctor);
 
   // Featured doctors with real functionality
   const featuredDoctors = [
@@ -273,7 +273,7 @@ export const HomeScreen: React.FC = () => {
   };
 
   /*  const handleConfirmAppointment = (appointmentId: string) => {
-      console.log('Confirming appointment:', appointmentId);
+      //console.log('Confirming appointment:', appointmentId);
     };*/
 
   const handleCancelAppointment = (appointmentId: string) => {
